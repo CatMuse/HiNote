@@ -214,6 +214,17 @@ export class HighlightRenderManager {
 
     private getMasonryColumnCount(highlightList: HTMLElement): number {
         const width = highlightList.clientWidth || this.container.clientWidth;
+        // Obsidian collapses inactive tabs to zero width. Treating that as a
+        // real measurement rebuilds the masonry into one column while hidden,
+        // so the next activation visibly flashes before ResizeObserver restores
+        // the actual column count.
+        if (width <= 0) {
+            return Math.max(
+                1,
+                this.lastMasonryColumnCount,
+                this.getMasonryColumns(highlightList).length
+            );
+        }
         return Math.max(
             1,
             Math.floor((width + HighlightRenderManager.MASONRY_GAP) / (HighlightRenderManager.MASONRY_MIN_COLUMN_WIDTH + HighlightRenderManager.MASONRY_GAP))

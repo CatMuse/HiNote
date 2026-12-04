@@ -259,6 +259,42 @@ function testHighlightTitleModes() {
     assert.equal(resolveHighlightTitleMode({ kind: 'highlight', isGlobalSearch: false }, undefined, false), 'line');
 }
 
+function testHiddenMasonryKeepsColumns() {
+    class ResizeObserver {
+        observe() {}
+        disconnect() {}
+    }
+    const container = { clientWidth: 900, empty() {} };
+    const columns = [{}, {}, {}];
+    const highlightList = {
+        clientWidth: 900,
+        querySelectorAll: selector => selector === '.highlight-masonry-column' ? columns : []
+    };
+    const { HighlightRenderManager } = load('src/views/highlight/rendering/HighlightRenderManager.ts', {
+        obsidian: {},
+        '../../../types/highlight': { isFileComment: () => false },
+        '../../../components/highlight': {
+            HighlightCard: class {},
+            defaultHighlightCardRegistry: { clearWithin() {} }
+        },
+        '../../selection': {},
+        '../../../../main': {},
+        '../../../i18n': { t: value => value },
+        './FileCommentSection': { renderFileCommentSection() {}, sortFileCommentsByNewest: values => values }
+    }, { ResizeObserver });
+    const manager = new HighlightRenderManager(container, {}, {});
+    assert.equal(manager.getMasonryColumnCount(highlightList), 3);
+    manager.lastMasonryColumnCount = 3;
+    container.clientWidth = 0;
+    highlightList.clientWidth = 0;
+    assert.equal(
+        manager.getMasonryColumnCount(highlightList),
+        3,
+        'A hidden workspace tab must preserve its masonry columns'
+    );
+    manager.destroy();
+}
+
 async function testAnnotationContext() {
     class TFile { constructor(path) { this.path = path; this.name = path.split('/').pop(); } }
     const file = new TFile('folder/note.md');
@@ -376,6 +412,7 @@ function testSelectionToolbarDocuments() {
     await testFileCommentDraftLifecycle();
     testFileCommentNewestFirst();
     testHighlightTitleModes();
+    testHiddenMasonryKeepsColumns();
     await testAnnotationContext();
     testCopyHighlightFormatting();
     const manifest = JSON.parse(fs.readFileSync('manifest.json'));
