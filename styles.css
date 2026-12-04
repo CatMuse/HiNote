@@ -6174,3 +6174,12 @@ button.hicard-study-exit:hover { color: var(--text-normal); background: var(--ba
     background: color-mix(in srgb, var(--rating-color) 10%, var(--background-primary));
     box-shadow: none;
 }
+
+.highlight-load-warning {
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+    color: var(--text-warning);
+    font-size: var(--font-ui-small);
+}

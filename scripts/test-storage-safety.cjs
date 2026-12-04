@@ -111,6 +111,25 @@ async function storagePaths() {
     console.log('Storage: collision isolation, legacy compatibility, restart, rename protection and safe recovery passed.');
 }
 
+async function corruptFileIsolation() {
+    const { HiNoteDataManager }=load('src/storage/HiNoteDataManager.ts');
+    const { HighlightRepository }=load('src/repositories/HighlightRepository.ts');
+    const vault=memoryVault();const data=new HiNoteDataManager(vault.app);
+    await data.saveFileHighlights('good.md',[highlight('good')]);
+    await data.saveFileHighlights('bad.md',[highlight('bad')]);
+    const paths=JSON.parse(vault.files.get(mappingPath)).mapping;
+    const badPath=highlightDir+paths['bad.md'];vault.files.set(badPath,'{invalid');
+    const writes=vault.writes.length;const repo=new HighlightRepository(new HiNoteDataManager(vault.app));
+    await repo.initialize();
+    assert.equal((await repo.getFileHighlights('good.md'))[0].id,'good');
+    assert.equal(repo.getCachedHighlights('bad.md'),null,'Failed reads must not cache an empty annotation list');
+    await assert.rejects(repo.getFileHighlights('bad.md'));
+    await assert.rejects(repo.saveFileHighlights('bad.md',[highlight('replacement')]));
+    assert.equal(vault.files.get(badPath),'{invalid');assert.equal(vault.writes.length,writes,'Browsing must never repair or overwrite bad data');
+    vault.files.set(badPath,JSON.stringify({version:'2.0',highlights:{bad:{text:'restored',position:0,created:1,updated:1}}}));
+    assert.equal((await repo.getFileHighlights('bad.md'))[0].text,'restored','A later read retries restored data');
+    console.log('Repository startup: corrupt files are isolated, uncached, protected against writes and retried after recovery.');
+}
 async function repositoryRace() {
     const { HighlightRepository } = load('src/repositories/HighlightRepository.ts');
     const gate = deferred();
@@ -257,5 +276,5 @@ function emptyRegex() {
     assert.equal(extractor.extractHighlights('==normal==', { path: 'a.md' })[0].text, 'normal');
     console.log('Regex: empty matches terminate; ordinary highlighting remains intact.');
 }
-(async () => { await storagePaths(); await repositoryRace(); await flashcardFailure(); await flashcardLifecycle(); await initializationBarrier(); modalLifecycle(); emptyRegex(); })()
+(async () => { await storagePaths(); await corruptFileIsolation();await repositoryRace(); await flashcardFailure(); await flashcardLifecycle(); await initializationBarrier(); modalLifecycle(); emptyRegex(); })()
     .catch(error => { console.error(error); process.exitCode = 1; });

@@ -14,6 +14,7 @@ export class HighlightIndexer {
     private generation = 0;
     private disposed = false;
     private fileVersions = new Map<string, number>();
+    private failedFiles: string[] = [];
 
     constructor(private app: App, private extractor: HighlightExtractor) {
         this.fileWatcher = new HighlightIndexFileWatcher({
@@ -30,6 +31,7 @@ export class HighlightIndexer {
         if (this.disposed) return;
         this.generation++;
         this.indexStore.reset();
+        this.failedFiles = [];
         // Coalesce textarea edits. An explicit reader can request the build sooner.
         this.scheduleBuild(300);
     }
@@ -39,6 +41,7 @@ export class HighlightIndexer {
         this.fileWatcher.unregister();
         this.cancelScheduledBuild();
         this.indexStore.reset();
+        this.failedFiles = [];
         this.fileVersions.clear();
         this.extractor.clearContentCache();
     }
@@ -67,7 +70,11 @@ export class HighlightIndexer {
         while (!this.disposed) {
             const generation = this.generation;
             let groups: { file: TFile; highlights: ScannedHighlight[] }[];
-            try { groups = await this.extractor.getAllHighlights(); }
+            const failedFiles: string[] = [];
+            try { groups = await this.extractor.getAllHighlights((file, error) => {
+                failedFiles.push(file.path);
+                console.error('[HiNote] Could not scan highlights in file:', file.path, error);
+            }); }
             catch (error) {
                 if (this.disposed) return;
                 if (generation !== this.generation) continue;
@@ -83,11 +90,15 @@ export class HighlightIndexer {
                 this.indexStore.addKeywordsToIndex(this.indexStore.extractKeywordsFromHighlights(highlights), file.path, words);
             }
             this.indexStore.replace(words, files);
+            this.failedFiles = failedFiles;
             return;
         }
     }
     getAllHighlightsFromCache(): ScannedHighlight[] | null {
         if (this.disposed) return null;
+        // Partial results must be retried by the next explicit load, rather
+        // than cached as a complete vault for the normal one-hour lifetime.
+        if (this.failedFiles.length) return null;
         if (this.indexStore.isExpired()) {
             if (this.indexBuildTimer === null) void this.buildFileIndex().catch(error => this.report(error));
             return null;
@@ -96,7 +107,7 @@ export class HighlightIndexer {
         return this.allowedHighlights();
     }
     async getAllHighlights(): Promise<{ file: TFile; highlights: ScannedHighlight[] }[]> {
-        if (this.indexStore.isExpired()) await this.buildFileIndex();
+        if (this.indexStore.isExpired() || this.failedFiles.length) await this.buildFileIndex();
         if (this.disposed) return [];
         const groups: { file: TFile; highlights: ScannedHighlight[] }[] = [];
         for (const [path, highlights] of this.indexStore.fileToHighlights) {
@@ -105,6 +116,7 @@ export class HighlightIndexer {
         }
         return groups;
     }
+    getFailedFiles(): string[] { return [...this.failedFiles]; }
     removeFileFromIndex(path: string): void {
         this.fileVersions.set(path, (this.fileVersions.get(path) || 0) + 1);
         if (this.buildPromise) this.generation++;
@@ -130,7 +142,7 @@ export class HighlightIndexer {
         if (highlights.length) this.indexStore.setFileHighlights(path, highlights);
     }
     async searchHighlightsFromIndex(term: string): Promise<ScannedHighlight[]> {
-        if (this.indexStore.isExpired()) await this.buildFileIndex();
+        if (this.indexStore.isExpired() || this.failedFiles.length) await this.buildFileIndex();
         if (this.disposed) return [];
         const terms = this.indexStore.tokenizeText(term);
         if (!terms.length) return this.allowedHighlights();

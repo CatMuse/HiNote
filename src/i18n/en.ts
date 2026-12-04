@@ -1,4 +1,5 @@
 export default {
+    "Highlights from {count} files could not be loaded. Refresh to retry.": "Highlights from {count} files could not be loaded. Refresh to retry.",
     "Show question": "Show question",
     "No answer yet": "No answer yet",
     "Cards reviewed this session": "Cards reviewed this session",

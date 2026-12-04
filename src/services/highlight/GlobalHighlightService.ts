@@ -1,7 +1,12 @@
 import { TFile, App } from 'obsidian';
-import { HighlightInfo, HighlightRecord, ScannedHighlight, isFileComment } from '../../types/highlight';
+import { HighlightInfo, ScannedHighlight, isFileComment } from '../../types/highlight';
 import { HighlightService } from '../HighlightService';
 import { HighlightRepository } from '../../repositories/HighlightRepository';
+
+export interface HighlightLoadResult {
+    highlights: HighlightInfo[];
+    failedFiles: string[];
+}
 
 /**
  * 全局高亮服务
@@ -28,185 +33,53 @@ export class GlobalHighlightService {
         this.highlightRepository = highlightRepository;
     }
     
-    /**
-     * 更新所有高亮
-     */
-    async updateAllHighlights(searchTerm: string = '', searchType: string = ''): Promise<HighlightInfo[]> {
-        // 如果是路径搜索
-        if (searchType === 'path') {
-            return await this.loadHighlightsByPath(searchTerm);
-        }
-        
-        // 如果有搜索词，使用索引搜索
-        if (searchTerm) {
-            return await this.searchHighlightsFromIndex(searchTerm);
-        }
-        
-        // 否则加载所有高亮
-        return await this.loadAllHighlights();
+    async updateAllHighlights(searchTerm = '', searchType = ''): Promise<HighlightInfo[]> {
+        return (await this.loadHighlights(searchTerm, searchType)).highlights;
     }
-    
-    /**
-     * 按路径加载高亮
-     * 优先使用缓存，避免重复读取文件
-     */
-    private async loadHighlightsByPath(searchTerm: string): Promise<HighlightInfo[]> {
-        // 尝试从缓存获取
-        const cachedHighlights = this.highlightService.getAllHighlightsFromCache();
-        
-        if (cachedHighlights) {
-            // 使用缓存数据，按路径过滤
-            return this.filterCachedHighlightsByPath(cachedHighlights, searchTerm);
+
+    /** Diagnostics belong to each result, so overlapping views cannot overwrite them. */
+    async loadHighlights(searchTerm = '', searchType = ''): Promise<HighlightLoadResult> {
+        const byPath = searchType === 'path';
+        const search = searchTerm.toLowerCase();
+        const groups = new Map<string, ScannedHighlight[]>();
+        const add = (highlight: ScannedHighlight) => {
+            if (byPath && search && !highlight.filePath.toLowerCase().includes(search)) return;
+            const group = groups.get(highlight.filePath);
+            if (group) group.push(highlight);
+            else groups.set(highlight.filePath, [highlight]);
+        };
+        if (!byPath && searchTerm) {
+            (await this.highlightService.searchHighlightsFromIndex(searchTerm)).forEach(add);
+        } else {
+            const cached = this.highlightService.getAllHighlightsFromCache();
+            if (cached !== null) cached.forEach(add);
+            else {
+                for (const { highlights } of await this.highlightService.getAllHighlights()) highlights.forEach(add);
+            }
         }
-        
-        // 缓存不可用，从文件读取
-        const allHighlights = await this.highlightService.getAllHighlights();
+        const failedFiles = new Set(this.highlightService.getFailedHighlightFiles()
+            .filter(path => !byPath || !search || path.toLowerCase().includes(search)));
         const result: HighlightInfo[] = [];
-        
-        for (const { file, highlights } of allHighlights) {
-            if (!this.highlightService.shouldProcessFile(file)) continue;
-            // 如果有搜索词，检查文件路径是否匹配
-            if (searchTerm && !file.path.toLowerCase().includes(searchTerm.toLowerCase())) {
-                continue;
-            }
-            
-            const fileComments = await this.highlightRepository.getFileHighlights(file.path);
-            const processedHighlights = this.processFileHighlights(highlights, fileComments, file);
-            result.push(...processedHighlights);
-            
-        }
-        
-        // 添加稳定排序
-        return this.sortHighlights(result);
-    }
-    
-    /**
-     * 从缓存的高亮中按路径过滤
-     */
-    private async filterCachedHighlightsByPath(cachedHighlights: ScannedHighlight[], searchTerm: string): Promise<HighlightInfo[]> {
-        const result: HighlightInfo[] = [];
-        
-        // 按文件分组处理
-        const highlightsByFile = new Map<string, ScannedHighlight[]>();
-        for (const highlight of cachedHighlights) {
-            const filePath = highlight.filePath || '';
-            
-            // 如果有搜索词，检查文件路径是否匹配
-            if (searchTerm && !filePath.toLowerCase().includes(searchTerm.toLowerCase())) {
-                continue;
-            }
-            
-            if (!highlightsByFile.has(filePath)) {
-                highlightsByFile.set(filePath, []);
-            }
-            highlightsByFile.get(filePath)!.push(highlight);
-        }
-        
-        // 处理每个文件的高亮
-        for (const [filePath, highlights] of highlightsByFile.entries()) {
-            const file = this.app.vault.getAbstractFileByPath(filePath);
+        for (const [path, highlights] of groups) {
+            const file = this.app.vault.getAbstractFileByPath(path);
             if (!(file instanceof TFile) || !this.highlightService.shouldProcessFile(file)) continue;
-            
-            const fileComments = await this.highlightRepository.getFileHighlights(file.path);
-            const processedHighlights = this.processFileHighlights(highlights, fileComments, file);
-            result.push(...processedHighlights);
-            
-        }
-        
-        // 添加稳定排序
-        return this.sortHighlights(result);
-    }
-    
-    /**
-     * 从索引搜索高亮
-     */
-    private async searchHighlightsFromIndex(searchTerm: string): Promise<HighlightInfo[]> {
-        const searchResults = await this.highlightService.searchHighlightsFromIndex(searchTerm);
-        
-        return (await this.processCachedHighlights(searchResults)).filter(highlight => !isFileComment(highlight));
-    }
-    
-    /**
-     * 加载所有高亮
-     * 优先使用缓存，避免重复读取文件
-     */
-    private async loadAllHighlights(): Promise<HighlightInfo[]> {
-        // 尝试从缓存获取
-        const cachedHighlights = this.highlightService.getAllHighlightsFromCache();
-        
-        if (cachedHighlights) {
-            // 使用缓存数据，快速返回
-            return this.processCachedHighlights(cachedHighlights);
-        }
-        
-        // 缓存不可用，从文件读取
-        const allHighlights = await this.highlightService.getAllHighlights();
-        const result: HighlightInfo[] = [];
-        
-        for (const { file, highlights } of allHighlights) {
-            if (!this.highlightService.shouldProcessFile(file)) continue;
-            const fileComments = await this.highlightRepository.getFileHighlights(file.path);
-            const processedHighlights = this.processFileHighlights(highlights, fileComments, file);
-            result.push(...processedHighlights);
-            
-        }
-        
-        // 添加稳定排序：按文件路径和位置排序
-        return this.sortHighlights(result);
-    }
-    
-    /**
-     * 处理缓存的高亮数据
-     * 直接使用索引中的数据，合并评论信息
-     */
-    private async processCachedHighlights(cachedHighlights: ScannedHighlight[]): Promise<HighlightInfo[]> {
-        const result: HighlightInfo[] = [];
-        
-        // 按文件分组处理
-        const highlightsByFile = new Map<string, ScannedHighlight[]>();
-        for (const highlight of cachedHighlights) {
-            const filePath = highlight.filePath || '';
-            if (!highlightsByFile.has(filePath)) {
-                highlightsByFile.set(filePath, []);
+            try {
+                const records = await this.highlightRepository.getFileHighlights(path);
+                const merged = this.highlightService.mergeHighlightsWithComments(highlights, records, file);
+                for (const highlight of merged) {
+                    if (!byPath && searchTerm && isFileComment(highlight)) continue;
+                    result.push(highlight);
+                }
+            } catch (error) {
+                // Never substitute empty records: unreadable annotations must
+                // remain protected from accidental edits and overwrites.
+                failedFiles.add(path);
+                console.error('[HiNote] Could not load highlights for file:', path, error);
             }
-            highlightsByFile.get(filePath)!.push(highlight);
         }
-        
-        // 处理每个文件的高亮
-        for (const [filePath, highlights] of highlightsByFile.entries()) {
-            const file = this.app.vault.getAbstractFileByPath(filePath);
-            if (!(file instanceof TFile) || !this.highlightService.shouldProcessFile(file)) continue;
-            
-            const fileComments = await this.highlightRepository.getFileHighlights(file.path);
-            const processedHighlights = this.processFileHighlights(highlights, fileComments, file);
-            result.push(...processedHighlights);
-            
-        }
-        
-        // 添加稳定排序：按文件路径和位置排序
-        return this.sortHighlights(result);
+        return { highlights: this.sortHighlights(result), failedFiles: [...failedFiles] };
     }
-    
-    /**
-     * 处理文件的高亮
-     */
-    private processFileHighlights(
-        highlights: ScannedHighlight[],
-        fileComments: HighlightRecord[],
-        file: TFile
-    ): HighlightInfo[] {
-        if (!this.highlightService.shouldProcessFile(file)) return [];
-        return this.highlightService.mergeHighlightsWithComments(highlights, fileComments, file);
-    }
-    
-    /**
-     * 从路径提取文件名
-     */
-    private extractFileNameFromPath(filePath?: string): string {
-        if (!filePath) return '';
-        return filePath.split('/').pop()?.replace('.md', '') || '';
-    }
-    
+
     /**
      * 对高亮进行稳定排序
      * 排序规则：

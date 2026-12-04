@@ -1,4 +1,5 @@
 export default {
+    "Highlights from {count} files could not be loaded. Refresh to retry.": "有 {count} 个文件的高亮加载失败，请刷新重试。",
     "Show question": "展开问题",
     "No answer yet": "尚未添加答案",
     "Cards reviewed this session": "本轮卡片复习进度",

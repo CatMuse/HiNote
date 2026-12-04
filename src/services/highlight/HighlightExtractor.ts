@@ -274,16 +274,19 @@ export class HighlightExtractor {
     /**
      * 获取所有包含高亮内容的文件及其高亮内容
      */
-    async getAllHighlights(): Promise<{ file: TFile, highlights: ScannedHighlight[] }[]> {
+    async getAllHighlights(onFileError?: (file: TFile, error: unknown) => void): Promise<{ file: TFile, highlights: ScannedHighlight[] }[]> {
         const files = this.app.vault.getMarkdownFiles();
         const result: { file: TFile, highlights: ScannedHighlight[] }[] = [];
         for (const file of files) {
             if (!this.shouldProcessFile(file)) continue;
-            // 使用缓存读取文件内容
-            const content = await this.getCachedFileContent(file);
-            const highlights = this.extractHighlights(content, file);
-            if (highlights.length > 0) {
-                result.push({ file, highlights });
+            try {
+                const content = await this.getCachedFileContent(file);
+                const highlights = this.extractHighlights(content, file);
+                if (highlights.length > 0) result.push({ file, highlights });
+            } catch (error) {
+                // Callers without partial-result handling retain strict reads.
+                if (!onFileError) throw error;
+                onFileError(file, error);
             }
         }
         return result;

@@ -33,7 +33,13 @@ export class HighlightRepository implements IHighlightRepository {
             this.initialization = (async () => {
                 await this.dataManager.initialize();
                 for (const path of await this.dataManager.getAllHighlightFiles()) {
-                    await this.getFileHighlights(path);
+                    try {
+                        await this.getFileHighlights(path);
+                    } catch (error) {
+                        // Leave failed reads uncached so direct reads and writes
+                        // still fail safely, and a later refresh can retry them.
+                        console.error('[HiNote] Could not preload highlight data for file:', path, error);
+                    }
                 }
             })();
         }

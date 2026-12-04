@@ -54,6 +54,7 @@ function environment() {
     const service={
         shouldProcessFile:file=>extractor.shouldProcessFile(file),extractHighlights:(source,file)=>extractor.extractHighlights(source,file),
         getAllHighlightsFromCache:()=>index.getAllHighlightsFromCache(),getAllHighlights:()=>index.getAllHighlights(),
+        getFailedHighlightFiles:()=>index.getFailedFiles(),
         searchHighlightsFromIndex:term=>index.searchHighlightsFromIndex(term),
         mergeHighlightsWithComments:(highlights,records,file)=>matcher.mergeHighlightsWithComments(highlights,records,file)
     };
@@ -157,4 +158,52 @@ async function savesAndViews() {
     [...timers.values()][0]();timers.clear();await Promise.resolve();assert.equal(state.isCurrent(favoritesToken),false);assert.equal(refreshes,2);
     console.log('Settings/views: successful-save notification, debounced refresh, stale request invalidation and favorites scope invalidation passed.');
 }
-(async()=>{await matchingAndCaches();await races();await savesAndViews();})().catch(error=>{console.error(error);process.exitCode=1;});
+async function partialFileFailures() {
+    const env=environment();
+    let sourceBroken=true, recordsBroken=false, mergeBroken=false;
+    env.app.vault.read=async file=>{
+        if(sourceBroken && file===env.files[0]) throw Error('simulated unreadable source');
+        return '==knowledge==';
+    };
+    const repo={getFileHighlights:async path=>{
+        if(recordsBroken && path===env.files[0].path) throw Error('simulated corrupt annotation JSON');
+        return [];
+    }};
+    const service={...env.service,mergeHighlightsWithComments:(rows,records,file)=>{
+        if(mergeBroken && file===env.files[0]) throw Error('simulated invalid annotation');
+        return env.service.mergeHighlightsWithComments(rows,records,file);
+    }};
+    const global=new GlobalHighlightService(env.app,service,repo);
+    // Cold index with a bad file, and a later refresh while it is still bad.
+    for(let i=0;i<2;i++) {
+        const result=await global.loadHighlights();
+        assert.equal(result.highlights.length,1);
+        assert.equal(result.failedFiles.join(),env.files[0].path);
+        assert.equal(env.index.getAllHighlightsFromCache(),null,'Partial indexes must not hide failed files for an hour');
+    }
+    sourceBroken=false;
+    assert.equal((await global.loadHighlights()).highlights.length,2,'A refresh retries and recovers source files');
+    assert.equal(env.index.getFailedFiles().length,0);
+    assert.equal(env.index.getAllHighlightsFromCache().length,2);
+    for(const mode of ['records','merge']) {
+        recordsBroken=mode==='records';mergeBroken=mode==='merge';
+        for(const [term,type] of [['',''],['knowledge',''],['','path']]) {
+            const result=await global.loadHighlights(term,type);
+            assert.equal(result.highlights.length,1);
+            assert.equal(result.failedFiles.join(),env.files[0].path);
+        }
+        const healthyPath=await global.loadHighlights('notes/','path');
+        assert.equal(healthyPath.highlights.length,1);assert.equal(healthyPath.failedFiles.length,0);
+    }
+    recordsBroken=false;mergeBroken=false;
+    const recovered=await global.loadHighlights();
+    assert.equal(recovered.highlights.length,2);assert.equal(recovered.failedFiles.length,0);
+    const allBroken=new GlobalHighlightService(env.app,service,{getFileHighlights:async()=>{throw Error('unreadable');}});
+    const empty=await allBroken.loadHighlights();assert.equal(empty.highlights.length,0);assert.equal(empty.failedFiles.length,2);
+    // The strict extractor path remains available to consumers that cannot use partial results.
+    sourceBroken=true;env.extractor.clearContentCache();
+    await assert.rejects(env.extractor.getAllHighlights(),/unreadable source/);
+    env.index.destroy();
+    console.log('Partial loading: cold/warm index, source retry, annotation/merge failures, path/search isolation and recovery passed.');
+}
+(async()=>{await partialFileFailures();await matchingAndCaches();await races();await savesAndViews();})().catch(error=>{console.error(error);process.exitCode=1;});
