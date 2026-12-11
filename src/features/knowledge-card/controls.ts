@@ -10,7 +10,12 @@ interface ControlOptions {
     onPreference: (key: keyof CardPreferences, value: string | boolean) => void;
 }
 const THEME_LABELS = { paper: 'Paper', sage: 'Sage', night: 'Midnight', ocean: 'Ocean', rose: 'Rose', sand: 'Sand' };
-const LAYOUT_LABELS: Record<CardLayoutId, string> = { editorial: 'Reading journal', notebook: 'Notebook' };
+const LAYOUT_LABELS: Record<CardLayoutId, string> = {
+    editorial: 'Reading journal',
+    excerpt: 'Magazine',
+    letterpress: 'Letterpress',
+    notebook: 'Notebook'
+};
 function buildLayoutWireframe(slot: HTMLElement, layout: CardLayoutId): void {
     const page = slot.createDiv({ cls: `knowledge-card-wireframe is-${layout}` });
     if (layout === 'notebook') {
@@ -21,6 +26,25 @@ function buildLayoutWireframe(slot: HTMLElement, layout: CardLayoutId): void {
         body.createDiv({ cls: 'kc-wf-gap' });
         body.createDiv({ cls: 'kc-wf-line is-soft is-w80' });
         body.createDiv({ cls: 'kc-wf-line is-soft is-w55' });
+        return;
+    }
+    if (layout === 'excerpt') {
+        const hero = page.createDiv({ cls: 'kc-wf-hero' });
+        hero.createDiv({ cls: 'kc-wf-line is-inv is-w90' });
+        hero.createDiv({ cls: 'kc-wf-line is-inv is-w65' });
+        const lower = page.createDiv({ cls: 'kc-wf-lower' });
+        lower.createDiv({ cls: 'kc-wf-line is-soft is-w80' });
+        lower.createDiv({ cls: 'kc-wf-line is-soft is-w55' });
+        return;
+    }
+    if (layout === 'letterpress') {
+        const inner = page.createDiv({ cls: 'kc-wf-double-frame' });
+        inner.createDiv({ cls: 'kc-wf-line is-title is-w85' });
+        inner.createDiv({ cls: 'kc-wf-line is-title is-w60' });
+        const divider = inner.createDiv({ cls: 'kc-wf-ornament' });
+        divider.createSpan(); divider.createSpan({ cls: 'is-dot' }); divider.createSpan();
+        inner.createDiv({ cls: 'kc-wf-line is-soft is-w80' });
+        inner.createDiv({ cls: 'kc-wf-line is-soft is-w55' });
         return;
     }
     const body = page.createDiv({ cls: 'kc-wf-body' });

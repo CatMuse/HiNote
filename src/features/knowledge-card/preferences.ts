@@ -1,9 +1,9 @@
 /** Only appearance is persisted. Content, source names and selections stay in memory. */
 export const CARD_THEMES = ['paper', 'sage', 'night', 'ocean', 'rose', 'sand'] as const;
 export type CardTheme = typeof CARD_THEMES[number];
-export const CARD_LAYOUTS = ['editorial', 'notebook'] as const;
+export const CARD_LAYOUTS = ['editorial', 'excerpt', 'letterpress', 'notebook'] as const;
 export type CardLayoutId = typeof CARD_LAYOUTS[number];
-export const CARD_BACKDROPS = ['none', 'aurora', 'sunset', 'matcha', 'lavender', 'dusk'] as const;
+export const CARD_BACKDROPS = ['none', 'linen', 'mist', 'aurora', 'sunset', 'matcha', 'lavender', 'dusk'] as const;
 export type CardBackdrop = typeof CARD_BACKDROPS[number];
 export interface CardPreferences {
     layout: CardLayoutId;

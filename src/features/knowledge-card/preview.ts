@@ -21,10 +21,16 @@ export function renderLiveCardPreview(container: HTMLElement, options: LivePrevi
     const logicalWidth = backdrop ? 712 : 640;
     const size = FONT_SIZES[preferences.fontSize];
     const isNotebook = preferences.layout === 'notebook';
+    const isExcerpt = preferences.layout === 'excerpt';
+    const isLetterpress = preferences.layout === 'letterpress';
     const showQuote = mode !== 'notes' && (!!draft.quote || mode === 'quote');
     const noteEntries = mode === 'quote'
         ? []
         : draft.notes.map((note, index) => ({ note, index })).filter(item => item.note.selected);
+    const quoteFontSize = isNotebook ? size - 1 : isExcerpt ? size + 3 : size + 1;
+    const quoteLineHeight = isNotebook ? Math.ceil(size * 1.65 / 8) * 8 : isExcerpt ? quoteFontSize * 1.68 : isLetterpress ? quoteFontSize * 1.72 : quoteFontSize * 1.7;
+    const noteFontSize = isNotebook ? size - 4 : isExcerpt || isLetterpress ? (showQuote ? size - 4 : size) : (showQuote ? size - 5 : size);
+    const noteLineHeight = isNotebook ? Math.ceil((size - 4) * 1.8 / 8) * 8 : isLetterpress ? noteFontSize * 1.8 : isExcerpt ? noteFontSize * 1.78 : noteFontSize * 1.75;
     const frame = container.createDiv({ cls: backdrop ? 'knowledge-card-live-frame is-framed' : 'knowledge-card-live-frame' });
     frame.setCssProps({
         '--kc-lw': String(logicalWidth),
@@ -36,15 +42,21 @@ export function renderLiveCardPreview(container: HTMLElement, options: LivePrevi
         '--kc-rule': palette.rule,
         '--kc-serif': CARD_SERIF_FONT,
         '--kc-sans': CARD_SANS_FONT,
-        '--kc-quote-fs': String(isNotebook ? size - 1 : size + 1),
-        '--kc-quote-lh': String(isNotebook ? Math.ceil(size * 1.65 / 8) * 8 : (size + 1) * 1.7),
-        '--kc-note-fs': String(isNotebook ? size - 4 : showQuote ? size - 5 : size),
-        '--kc-note-lh': String(isNotebook ? Math.ceil((size - 4) * 1.8 / 8) * 8 : (showQuote ? size - 5 : size) * 1.75)
+        '--kc-quote-fs': String(quoteFontSize),
+        '--kc-quote-lh': String(quoteLineHeight),
+        '--kc-note-fs': String(noteFontSize),
+        '--kc-note-lh': String(noteLineHeight)
     });
     if (backdrop) {
         frame.setCssProps({ background: `linear-gradient(135deg, ${backdrop[0]}, ${backdrop[1]})` });
     }
     const card = frame.createDiv({ cls: `knowledge-card-live-card is-${preferences.layout}` });
+    const bodyHost = isLetterpress ? card.createDiv({ cls: 'knowledge-card-lp-box' }) : card;
+    if (isLetterpress) {
+        for (const corner of ['is-tl', 'is-tr', 'is-bl', 'is-br']) {
+            bodyHost.createSpan({ cls: `kc-lp-corner ${corner}` });
+        }
+    }
     const textareas: HTMLTextAreaElement[] = [];
     const syncTextarea = (field: HTMLTextAreaElement) => {
         field.setCssProps({ height: '0px' });
@@ -65,15 +77,44 @@ export function renderLiveCardPreview(container: HTMLElement, options: LivePrevi
         });
         return field;
     };
-    if (showQuote) {
-        card.createDiv({ cls: 'knowledge-card-live-label', text: t('Highlight') });
-        createArea(card, 'is-quote', draft.quote, value => { draft.quote = value; });
+    if (isExcerpt) {
+        if (showQuote || preferences.showSource || preferences.showDate) {
+            const hero = card.createDiv({ cls: noteEntries.length ? 'knowledge-card-magazine-hero' : 'knowledge-card-magazine-hero is-solo' });
+            if (preferences.showSource || preferences.showDate) {
+                const meta = hero.createDiv({ cls: 'knowledge-card-magazine-meta' });
+                if (preferences.showSource) {
+                    const source = meta.createEl('input', {
+                        cls: 'knowledge-card-live-input is-magazine-source',
+                        attr: { type: 'text', maxlength: '160', dir: 'auto', spellcheck: 'false', placeholder: t('Source label') }
+                    });
+                    source.value = draft.source;
+                    owner.registerDomEvent(source, 'input', () => {
+                        draft.source = source.value;
+                        onInput();
+                    });
+                }
+                if (preferences.showDate) {
+                    meta.createSpan({ cls: 'knowledge-card-magazine-date', text: date });
+                }
+            }
+            if (showQuote) {
+                createArea(hero, 'is-quote is-inverse', draft.quote, value => { draft.quote = value; });
+            }
+        }
+    } else if (showQuote) {
+        bodyHost.createDiv({ cls: 'knowledge-card-live-label', text: t('Highlight') });
+        createArea(bodyHost, 'is-quote', draft.quote, value => { draft.quote = value; });
     }
     if (noteEntries.length) {
-        if (showQuote && !isNotebook) {
-            card.createDiv({ cls: 'knowledge-card-live-divider' });
+        if (showQuote && isLetterpress) {
+            const ornament = bodyHost.createDiv({ cls: 'knowledge-card-live-ornament' });
+            ornament.createSpan({ cls: 'knowledge-card-live-ornament-line' });
+            ornament.createSpan({ cls: 'knowledge-card-live-ornament-mark', text: '❖' });
+            ornament.createSpan({ cls: 'knowledge-card-live-ornament-line' });
+        } else if (showQuote && !isNotebook && !isExcerpt) {
+            bodyHost.createDiv({ cls: 'knowledge-card-live-divider' });
         }
-        const notesSection = card.createDiv({ cls: showQuote ? 'knowledge-card-live-notes has-quote' : 'knowledge-card-live-notes' });
+        const notesSection = bodyHost.createDiv({ cls: showQuote ? 'knowledge-card-live-notes has-quote' : 'knowledge-card-live-notes' });
         notesSection.createDiv({ cls: 'knowledge-card-live-label', text: t('My thoughts') });
         noteEntries.forEach((entry, visualIndex) => {
             const item = notesSection.createDiv({ cls: 'knowledge-card-live-note-item' });
@@ -83,8 +124,11 @@ export function renderLiveCardPreview(container: HTMLElement, options: LivePrevi
             createArea(item, 'is-note', entry.note.text, value => { draft.notes[entry.index].text = value; });
         });
     }
-    if (preferences.showSource || preferences.showDate) {
+    if (!isExcerpt && (preferences.showSource || preferences.showDate)) {
         const footer = card.createDiv({ cls: 'knowledge-card-live-footer' });
+        if (isLetterpress) {
+            footer.createSpan({ cls: 'knowledge-card-lp-badge', text: 'H' });
+        }
         if (preferences.showSource) {
             const source = footer.createEl('input', {
                 cls: 'knowledge-card-live-input is-source',

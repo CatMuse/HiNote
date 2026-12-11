@@ -8,9 +8,11 @@ export const CARD_PALETTES: Record<CardTheme, { background: string; end: string;
     sand: { background: '#fcf6e9', end: '#f0e5ce', ink: '#463b2a', secondary: '#78684d', accent: '#a88c53', rule: '#ded0b3' }
 };
 export const CARD_BACKDROP_GRADIENTS: Record<Exclude<CardBackdrop, 'none'>, [string, string]> = {
-    aurora: ['#4f8ef7', '#38d9c0'],
-    sunset: ['#fca5a5', '#fcd34d'],
-    matcha: ['#a7f3d0', '#d9f99d'],
-    lavender: ['#a5b4fc', '#f0abfc'],
-    dusk: ['#334155', '#0f172a']
+    linen: ['#ede0d4', '#d4d5e3'],
+    mist: ['#d7e6e2', '#c3d1e6'],
+    aurora: ['#c5dce9', '#d8cee8'],
+    sunset: ['#f2dcd0', '#e1c6d6'],
+    matcha: ['#dce8d3', '#c4dce2'],
+    lavender: ['#e4d3ea', '#c8d6ea'],
+    dusk: ['#2a3b4c', '#3e324a']
 };

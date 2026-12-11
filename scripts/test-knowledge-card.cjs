@@ -8,7 +8,7 @@ let failEncoding = false, deferEncoding = false;
 const encodings = [];
 function canvas() {
     const drawn = [];
-    const ctx = { font:'', scale(){}, save(){}, restore(){}, translate(){}, fillRect(){}, createLinearGradient(){return {addColorStop(){}};},
+    const ctx = { font:'', scale(){}, save(){}, restore(){}, translate(){}, fillRect(){}, strokeRect(){}, createLinearGradient(){return {addColorStop(){}};},
         measureText(text){ return {width:Array.from(text).length*14}; }, fillText(text,x,y){drawn.push({text,x,y,font:this.font});} };
     const value = {width:0,height:0,drawn,getContext:()=>ctx,toBlob(callback){
         const finish=()=>callback(failEncoding?null:new Blob(['png'],{type:'image/png'}));
@@ -61,10 +61,6 @@ async function main() {
     for(const theme of CARD_THEMES) {
         const image=await renderKnowledgeCard(doc,content,{...prefs,theme});
         assert.equal(image.width,1280);assert.ok(image.height>=640);assert.equal(image.blob.type,'image/png');
-        assert.ok(image.regions.some(region=>region.kind==='quote'),'Rendered card exposes editable quote region');
-        assert.equal(image.regions.filter(region=>region.kind==='note').length,content.notes.length,'Rendered card exposes editable note regions');
-        assert.ok(image.regions.some(region=>region.kind==='source'),'Rendered card exposes editable source region');
-        assert.ok(image.regions.every(region=>region.x>=0&&region.y>=0&&region.x+region.width<=image.logicalWidth&&region.y+region.height<=image.logicalHeight),'Editable regions stay inside logical bounds');
         const text=image.canvas.drawn.map(row=>row.text).join(' ');
         for(const item of [content.quote,...content.notes,content.source])assert.ok(text.includes(item));
         assert.ok(!text.includes(content.date),'Export date is private by default');
@@ -80,6 +76,8 @@ async function main() {
             assert.ok(block.x>=0 && block.x+block.width<=640,'Text stays within horizontal bounds');
             assert.ok(block.y+block.lines.length*block.lineHeight<plan.height,'Measured height reserves the full body');
         }
+        if(layout==='excerpt')assert.ok(plan.rules.some(rule=>rule.ink==='ink'&&rule.width===640)&&plan.text.some(block=>block.ink==='inverse'),'Magazine uses a full-bleed dark hero band with inverse quote');
+        if(layout==='letterpress')assert.ok(plan.text.some(block=>block.lines.includes('❖'))&&plan.frameBottom>0&&plan.footerAlign==='left','Letterpress uses outer frame above left-aligned badge footer');
         if(layout==='notebook')assert.ok(plan.rules.some(rule=>rule.width===1)&&plan.rules.some(rule=>rule.height===.6),'Notebook uses a margin and measured baselines');
         for(const mode of ['both','quote','notes']) {
             const input={...content,quote:mode==='notes'?'':content.quote,notes:mode==='quote'?[]:content.notes};
@@ -90,15 +88,20 @@ async function main() {
         }
         await assert.rejects(renderKnowledgeCard(doc,{...content,quote:'word '.repeat(400)},{...prefs,layout,format:'square'}),error=>error.reason==='fit');
     }
-    assert.equal(new Set(positions).size,2,'Layouts must change geometry, not only colors');
+    assert.equal(new Set(positions).size,4,'Layouts must change geometry, not only colors');
     assert.equal(normalizeCardPreferences({layout:'invalid'}).layout,'editorial');
     assert.equal(normalizeCardPreferences({layout:'split'}).layout,'editorial');
+    assert.equal(normalizeCardPreferences({layout:'excerpt'}).layout,'excerpt');
+    assert.equal(normalizeCardPreferences({layout:'letterpress'}).layout,'letterpress');
     assert.equal(normalizeCardPreferences({layout:'notebook'}).layout,'notebook');
+    assert.equal(normalizeCardPreferences({backdrop:'linen'}).backdrop,'linen');
+    assert.equal(normalizeCardPreferences({backdrop:'mist'}).backdrop,'mist');
     assert.equal(normalizeCardPreferences({backdrop:'aurora'}).backdrop,'aurora');
     assert.equal(normalizeCardPreferences({backdrop:'invalid'}).backdrop,'none');
     const framed=await renderKnowledgeCard(doc,content,{...prefs,backdrop:'aurora'});
     assert.equal(framed.width,1424,'Gradient backdrop adds symmetric 36px logical frame at 2x');
-    assert.ok(framed.regions.every(region=>region.x>=36&&region.y>=36&&region.x+region.width<=framed.logicalWidth-36),'Framed editable regions offset by backdrop padding');
+    const excerptNotesOnly=composeCard(measure,{...content,quote:''},{...prefs,layout:'excerpt',showSource:false,showDate:false});
+    assert.ok(!excerptNotesOnly.rules.some(rule=>rule.ink==='ink'),'Magazine skips empty dark hero band when quote and meta are all hidden');
     const square=await renderKnowledgeCard(doc,content,{...prefs,format:'square'});assert.equal(square.height,1280);
     const portrait=await renderKnowledgeCard(doc,content,{...prefs,format:'portrait'});assert.equal(portrait.height,1708);
     const hidden=await renderKnowledgeCard(doc,content,{...prefs,showSource:false,showDate:true});

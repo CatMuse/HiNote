@@ -2,14 +2,9 @@ import type { CardContent } from './model';
 import type { CardPreferences } from './preferences';
 import { CARD_BACKDROP_GRADIENTS, CARD_PALETTES } from './themes';
 import { cleanCardText } from './text';
-import { composeCard, CARD_WIDTH, CARD_FOOTER_FONT, type CardEditableRegion, type CardText } from './layout';
+import { composeCard, CARD_WIDTH, CARD_FOOTER_FONT, type CardText } from './layout';
 export class CardRenderError extends Error {
     constructor(public reason: 'empty' | 'long' | 'fit' | 'canvas') { super(reason); }
-}
-export interface CardRenderedRegion extends CardEditableRegion {
-    color: string;
-    background: string;
-    accent: string;
 }
 export interface DrawnCard {
     canvas: HTMLCanvasElement;
@@ -17,7 +12,6 @@ export interface DrawnCard {
     height: number;
     logicalWidth: number;
     logicalHeight: number;
-    regions: CardRenderedRegion[];
 }
 export interface CardImage extends DrawnCard {
     blob: Blob;
@@ -66,45 +60,72 @@ export function drawKnowledgeCard(doc: Document, content: CardContent, preferenc
         const gradient = ctx.createLinearGradient(0, 0, CARD_WIDTH, innerHeight);
         gradient.addColorStop(0, palette.background); gradient.addColorStop(1, palette.end);
         ctx.fillStyle = gradient; ctx.fillRect(0, 0, CARD_WIDTH, innerHeight);
+        if (preferences.layout === 'letterpress') {
+            const fb = plan.frameBottom ? Math.min(plan.frameBottom, innerHeight - 24) : innerHeight - 24;
+            ctx.save?.();
+            ctx.strokeStyle = palette.rule;
+            ctx.lineWidth = 1;
+            ctx.strokeRect?.(22, 22, CARD_WIDTH - 44, fb - 22);
+            ctx.strokeRect?.(27, 27, CARD_WIDTH - 54, fb - 32);
+            // Interlocking corner squares (Smartisan Notes signature detail).
+            ctx.strokeRect?.(17, 17, 5, 5);
+            ctx.strokeRect?.(CARD_WIDTH - 22, 17, 5, 5);
+            ctx.strokeRect?.(17, fb, 5, 5);
+            ctx.strokeRect?.(CARD_WIDTH - 22, fb, 5, 5);
+            ctx.restore?.();
+        }
         for (const rule of plan.rules) {
             ctx.fillStyle = palette[rule.ink];
-            if (rule.rounded && typeof ctx.roundRect === 'function') {
-                ctx.beginPath(); ctx.roundRect(rule.x, rule.y, rule.width, rule.height, 12); ctx.fill();
-            } else ctx.fillRect(rule.x, rule.y, rule.width, rule.height);
+            ctx.fillRect(rule.x, rule.y, rule.width, rule.height);
         }
         ctx.textBaseline = 'top';
         const draw = (block: CardText) => {
+            ctx.save?.();
+            if (block.alpha !== undefined) ctx.globalAlpha = block.alpha;
             ctx.font = block.font; ctx.fillStyle = block.ink === 'inverse' ? palette.background : palette[block.ink];
             // Preserve paragraph direction on wrapped continuation lines, too.
             const letter = Array.from(block.lines.join('')).find(part => /[A-Za-z\u0590-\u08ff\u4e00-\u9fff]/.test(part)) || '';
             const rtl = /[\u0590-\u08ff]/.test(letter);
-            ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.textAlign = block.centered ? 'center' : rtl ? 'right' : 'left';
-            block.lines.forEach((line, index) => ctx.fillText(line, block.centered ? block.x + block.width / 2 : rtl ? block.x + block.width : block.x, block.y + index * block.lineHeight));
+            ctx.direction = rtl ? 'rtl' : 'ltr';
+            const align = block.align ?? (block.centered ? 'center' : rtl ? 'right' : 'left');
+            ctx.textAlign = align;
+            const drawX = align === 'center' ? block.x + block.width / 2 : align === 'right' ? block.x + block.width : block.x;
+            block.lines.forEach((line, index) => ctx.fillText(line, drawX, block.y + index * block.lineHeight));
+            ctx.restore?.();
         };
         plan.text.forEach(block => draw(block));
-        const toRenderedRegion = (region: CardEditableRegion): CardRenderedRegion => ({
-            ...region,
-            x: region.x + pad,
-            y: region.y + pad,
-            color: region.ink === 'inverse' ? palette.background : palette[region.ink],
-            background: region.ink === 'inverse' ? palette.ink : palette.background,
-            accent: palette.accent
-        });
-        const regions: CardRenderedRegion[] = plan.regions.map(toRenderedRegion);
         if (plan.footer.length) {
-            const y = innerHeight - 36 - plan.footer.length * 28;
-            const footerWidth = CARD_WIDTH - plan.inset - (preferences.layout === 'notebook' ? 44 : plan.inset);
-            ctx.fillStyle = palette.rule; ctx.fillRect(plan.inset, y - 14, footerWidth, 1);
-            draw({ lines: plan.footer, x: plan.inset, y, width: CARD_WIDTH - plan.inset * 2, font: CARD_FOOTER_FONT, lineHeight: 28, ink: 'secondary', centered: plan.centeredFooter });
-            if (preferences.showSource) {
-                regions.push(toRenderedRegion({
-                    kind: 'source', x: plan.inset, y, width: footerWidth, height: plan.footer.length * 28,
-                    fontSize: 18, lineHeight: 28, fontFamily: 'sans', fontWeight: 400, baselineShift: 0, ink: 'secondary', centered: plan.centeredFooter
-                }));
+            const isLetterpress = preferences.layout === 'letterpress';
+            const y = isLetterpress
+                ? (plan.frameBottom ?? innerHeight - 54) + 22
+                : innerHeight - 36 - plan.footer.length * 28;
+            const footerX = isLetterpress ? 52 : plan.inset;
+            const footerWidth = isLetterpress
+                ? CARD_WIDTH - 24 - 52
+                : CARD_WIDTH - plan.inset - (preferences.layout === 'notebook' ? 44 : plan.inset);
+            if (!plan.hideFooterRule) {
+                ctx.fillStyle = palette.rule; ctx.fillRect(plan.inset, y - 14, footerWidth, 1);
             }
+            if (isLetterpress) {
+                ctx.save?.();
+                ctx.globalAlpha = 0.72;
+                ctx.fillStyle = palette.secondary;
+                if (typeof ctx.arc === 'function') {
+                    ctx.beginPath(); ctx.arc(32, y + 12, 10, 0, Math.PI * 2); ctx.fill();
+                } else {
+                    ctx.fillRect(22, y + 2, 20, 20);
+                }
+                ctx.fillStyle = palette.background;
+                ctx.font = `700 11px -apple-system, BlinkMacSystemFont, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('H', 32, y + 12.5);
+                ctx.restore?.();
+            }
+            draw({ lines: plan.footer, x: footerX, y, width: footerWidth, font: CARD_FOOTER_FONT, lineHeight: 28, ink: 'secondary', align: plan.footerAlign, alpha: isLetterpress ? 0.72 : undefined });
         }
         if (backdrop) ctx.restore?.();
-        return { canvas, width: canvas.width, height: canvas.height, logicalWidth, logicalHeight, regions };
+        return { canvas, width: canvas.width, height: canvas.height, logicalWidth, logicalHeight };
     } catch (error) {
         canvas.width = 0; canvas.height = 0;
         throw error;
