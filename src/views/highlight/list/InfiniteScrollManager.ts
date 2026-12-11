@@ -110,9 +110,9 @@ export class InfiniteScrollManager {
         while (attempts < maxAttempts && isCurrent() && generation === this.generation) {
             const { scrollHeight, clientHeight } = this.highlightContainer;
             
-            // 检查是否可滚动（内容高度 > 容器高度）
-            if (scrollHeight > clientHeight) {
-                break; // 已经可滚动，退出
+            // 容器未显示（高度为 0）或已经可滚动时退出，避免隐藏标签页空转加载多批卡片
+            if (clientHeight <= 0 || scrollHeight > clientHeight) {
+                break;
             }
             
             // 检查是否还有更多内容
@@ -158,7 +158,13 @@ export class InfiniteScrollManager {
             (entries) => {
                 const entry = entries[0];
                 if (entry.isIntersecting && !this.isLoading && generation === this.generation && isCurrent()) {
-                    void this.loadMoreHighlights(allHighlights, renderCallback, true, isCurrent);
+                    void this.loadMoreHighlights(allHighlights, renderCallback, true, isCurrent).then(() => {
+                        if (generation !== this.generation || !isCurrent()) return;
+                        const { scrollHeight, clientHeight } = this.highlightContainer;
+                        if (clientHeight > 0 && scrollHeight <= clientHeight) {
+                            void this.loadUntilScrollable(allHighlights, renderCallback, isCurrent);
+                        }
+                    });
                 }
             },
             {

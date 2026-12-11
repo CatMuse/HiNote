@@ -292,6 +292,30 @@ function testHiddenMasonryKeepsColumns() {
         3,
         'A hidden workspace tab must preserve its masonry columns'
     );
+    manager.clear();
+    highlightList.querySelectorAll = () => [];
+    assert.equal(
+        manager.getMasonryColumnCount(highlightList),
+        3,
+        'Clearing before a hidden refresh must preserve the remembered masonry column count'
+    );
+    manager.destroy();
+    assert.equal(manager.lastMasonryColumnCount, 0, 'Destroying the renderer resets remembered column count');
+}
+
+async function testHiddenInfiniteScrollSkipsPreload() {
+    const { InfiniteScrollManager } = load('src/views/highlight/list/InfiniteScrollManager.ts', {
+        obsidian: { Notice: class {} },
+        '../../../i18n': { t: value => value }
+    }, { window: { setTimeout } });
+    const container = { scrollHeight: 0, clientHeight: 0 };
+    const manager = new InfiniteScrollManager(container);
+    let rendered = 0;
+    await manager.loadUntilScrollable(
+        Array.from({ length: 60 }, (_, index) => ({ id: String(index), text: 'x' })),
+        async () => { rendered++; }
+    );
+    assert.equal(rendered, 0, 'Hidden containers (clientHeight === 0) must not spin-load extra batches');
     manager.destroy();
 }
 
@@ -413,6 +437,7 @@ function testSelectionToolbarDocuments() {
     testFileCommentNewestFirst();
     testHighlightTitleModes();
     testHiddenMasonryKeepsColumns();
+    await testHiddenInfiniteScrollSkipsPreload();
     await testAnnotationContext();
     testCopyHighlightFormatting();
     const manifest = JSON.parse(fs.readFileSync('manifest.json'));

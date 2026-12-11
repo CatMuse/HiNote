@@ -35,10 +35,12 @@ export class WindowManager {
         const leaf = main ? workspace.getLeaf('tab') : workspace.getRightLeaf(false);
         if (!leaf) return;
         await leaf.setViewState({ type: VIEW_TYPE_HINOTE, active: true });
+        await workspace.revealLeaf(leaf);
         if (leaf.view instanceof HiNoteView) {
             if (session) leaf.view.restoreSessionState(session);
-            await leaf.view.setMainWindowMode(main, true);
+            if (session || leaf.view.isInMainWindowMode() !== main) {
+                await leaf.view.setMainWindowMode(main, true);
+            }
         }
-        await workspace.revealLeaf(leaf);
     }
 }
