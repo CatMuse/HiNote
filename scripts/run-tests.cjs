@@ -1,6 +1,7 @@
 const { spawnSync } = require('node:child_process');
 
 const tasks = [
+    'test:knowledge-card',
     'test:architecture',
     'test:rendering',
     'test:events',
