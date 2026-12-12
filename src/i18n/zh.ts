@@ -9,7 +9,7 @@ export default {
     "Lavender": "薰衣",
     "Dusk": "暮色",
     "Reading journal": "阅读札记",
-    "Magazine": "刊物画报",
+    "Modern card": "现代卡片",
     "Letterpress": "锤子纸笺",
     "Side by side": "对照双栏",
     "Quote poster": "金句海报",

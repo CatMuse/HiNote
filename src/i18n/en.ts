@@ -9,7 +9,7 @@ export default {
     "Lavender": "Lavender",
     "Dusk": "Dusk",
     "Reading journal": "Reading journal",
-    "Magazine": "Magazine",
+    "Modern card": "Modern card",
     "Letterpress": "Letterpress",
     "Side by side": "Side by side",
     "Quote poster": "Quote poster",

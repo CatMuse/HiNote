@@ -76,7 +76,7 @@ async function main() {
             assert.ok(block.x>=0 && block.x+block.width<=640,'Text stays within horizontal bounds');
             assert.ok(block.y+block.lines.length*block.lineHeight<plan.height,'Measured height reserves the full body');
         }
-        if(layout==='excerpt')assert.ok(plan.rules.some(rule=>rule.ink==='ink'&&rule.width===640)&&plan.text.some(block=>block.ink==='inverse'),'Magazine uses a full-bleed dark hero band with inverse quote');
+        if(layout==='excerpt')assert.ok(plan.rules.some(rule=>rule.ink==='surface'&&rule.radius===16)&&plan.rules.some(rule=>rule.ink==='accent'&&rule.radius===11),'Modern card uses tinted icon chip and inset bento surface');
         if(layout==='letterpress')assert.ok(plan.text.some(block=>block.lines.includes('❖'))&&plan.frameBottom>0&&plan.footerAlign==='left','Letterpress uses outer frame above left-aligned badge footer');
         if(layout==='notebook')assert.ok(plan.rules.some(rule=>rule.width===1)&&plan.rules.some(rule=>rule.height===.6),'Notebook uses a margin and measured baselines');
         for(const mode of ['both','quote','notes']) {
@@ -101,7 +101,7 @@ async function main() {
     const framed=await renderKnowledgeCard(doc,content,{...prefs,backdrop:'aurora'});
     assert.equal(framed.width,1424,'Gradient backdrop adds symmetric 36px logical frame at 2x');
     const excerptNotesOnly=composeCard(measure,{...content,quote:''},{...prefs,layout:'excerpt',showSource:false,showDate:false});
-    assert.ok(!excerptNotesOnly.rules.some(rule=>rule.ink==='ink'),'Magazine skips empty dark hero band when quote and meta are all hidden');
+    assert.ok(excerptNotesOnly.rules.some(rule=>rule.ink==='surface'&&rule.radius===16)&&!excerptNotesOnly.rules.some(rule=>rule.radius===11),'Modern card omits header when source and date are hidden while keeping inset bento notes panel');
     const square=await renderKnowledgeCard(doc,content,{...prefs,format:'square'});assert.equal(square.height,1280);
     const portrait=await renderKnowledgeCard(doc,content,{...prefs,format:'portrait'});assert.equal(portrait.height,1708);
     const hidden=await renderKnowledgeCard(doc,content,{...prefs,showSource:false,showDate:true});

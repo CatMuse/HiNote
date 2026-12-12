@@ -16,7 +16,7 @@ export interface DrawnCard {
 export interface CardImage extends DrawnCard {
     blob: Blob;
 }
-const SCALE = 2, MAX_HEIGHT = 3000, BACKDROP_PAD = 36, CARD_RADIUS = 14;
+const SCALE = 2, MAX_HEIGHT = 3000, BACKDROP_PAD = 36, CARD_RADIUS = 22;
 /** Draw the exact card onto a Canvas synchronously (~2ms) for instant preview or PNG export. */
 export function drawKnowledgeCard(doc: Document, content: CardContent, preferences: CardPreferences, scale = SCALE): DrawnCard {
     content = { ...content, quote: cleanCardText(content.quote), notes: content.notes.map(cleanCardText).filter(Boolean), source: cleanCardText(content.source) };
@@ -60,6 +60,16 @@ export function drawKnowledgeCard(doc: Document, content: CardContent, preferenc
         const gradient = ctx.createLinearGradient(0, 0, CARD_WIDTH, innerHeight);
         gradient.addColorStop(0, palette.background); gradient.addColorStop(1, palette.end);
         ctx.fillStyle = gradient; ctx.fillRect(0, 0, CARD_WIDTH, innerHeight);
+        if (preferences.layout === 'excerpt' && typeof ctx.createRadialGradient === 'function') {
+            ctx.save?.();
+            ctx.globalAlpha = 0.11;
+            const glow = ctx.createRadialGradient(CARD_WIDTH * 0.9, 44, 0, CARD_WIDTH * 0.9, 44, 340);
+            glow.addColorStop(0, palette.accent);
+            glow.addColorStop(1, 'transparent');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, CARD_WIDTH, innerHeight);
+            ctx.restore?.();
+        }
         if (preferences.layout === 'letterpress') {
             const fb = plan.frameBottom ? Math.min(plan.frameBottom, innerHeight - 24) : innerHeight - 24;
             ctx.save?.();
@@ -75,14 +85,65 @@ export function drawKnowledgeCard(doc: Document, content: CardContent, preferenc
             ctx.restore?.();
         }
         for (const rule of plan.rules) {
-            ctx.fillStyle = palette[rule.ink];
-            ctx.fillRect(rule.x, rule.y, rule.width, rule.height);
+            ctx.save?.();
+            if (rule.alpha !== undefined) ctx.globalAlpha = rule.alpha;
+            if (rule.fadeRight) {
+                const fade = ctx.createLinearGradient(rule.x, rule.y, rule.x + rule.width, rule.y);
+                fade.addColorStop(0, palette[rule.ink]);
+                fade.addColorStop(1, 'transparent');
+                ctx.fillStyle = fade;
+            } else {
+                ctx.fillStyle = palette[rule.ink];
+            }
+            if (rule.radius && typeof ctx.roundRect === 'function') {
+                ctx.beginPath();
+                ctx.roundRect(rule.x, rule.y, rule.width, rule.height, rule.radius);
+                ctx.fill();
+                if (rule.stroke) {
+                    ctx.globalAlpha = rule.strokeAlpha ?? 1;
+                    ctx.strokeStyle = palette[rule.stroke];
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            } else {
+                ctx.fillRect(rule.x, rule.y, rule.width, rule.height);
+                if (rule.stroke) {
+                    ctx.globalAlpha = rule.strokeAlpha ?? 1;
+                    ctx.strokeStyle = palette[rule.stroke];
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect?.(rule.x, rule.y, rule.width, rule.height);
+                }
+            }
+            if (rule.icon === 'bookmark' && typeof ctx.moveTo === 'function') {
+                const iconSize = 16;
+                const scaleFactor = iconSize / 24;
+                const ox = rule.x + (rule.width - iconSize) / 2;
+                const oy = rule.y + (rule.height - iconSize) / 2;
+                ctx.globalAlpha = 1;
+                ctx.strokeStyle = palette.accent;
+                ctx.lineWidth = 2;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.translate?.(ox, oy);
+                ctx.scale?.(scaleFactor, scaleFactor);
+                ctx.beginPath();
+                ctx.moveTo(19, 21);
+                ctx.lineTo(12, 16);
+                ctx.lineTo(5, 21);
+                ctx.lineTo(5, 5);
+                ctx.quadraticCurveTo(5, 3, 7, 3);
+                ctx.lineTo(17, 3);
+                ctx.quadraticCurveTo(19, 3, 19, 5);
+                ctx.closePath();
+                ctx.stroke();
+            }
+            ctx.restore?.();
         }
         ctx.textBaseline = 'top';
         const draw = (block: CardText) => {
             ctx.save?.();
             if (block.alpha !== undefined) ctx.globalAlpha = block.alpha;
-            ctx.font = block.font; ctx.fillStyle = block.ink === 'inverse' ? palette.background : palette[block.ink];
+            ctx.font = block.font; ctx.fillStyle = palette[block.ink];
             // Preserve paragraph direction on wrapped continuation lines, too.
             const letter = Array.from(block.lines.join('')).find(part => /[A-Za-z\u0590-\u08ff\u4e00-\u9fff]/.test(part)) || '';
             const rtl = /[\u0590-\u08ff]/.test(letter);
@@ -123,6 +184,17 @@ export function drawKnowledgeCard(doc: Document, content: CardContent, preferenc
                 ctx.restore?.();
             }
             draw({ lines: plan.footer, x: footerX, y, width: footerWidth, font: CARD_FOOTER_FONT, lineHeight: 28, ink: 'secondary', align: plan.footerAlign, alpha: isLetterpress ? 0.72 : undefined });
+        }
+        if (preferences.layout === 'excerpt') {
+            ctx.save?.();
+            ctx.strokeStyle = palette.rule;
+            ctx.lineWidth = 1;
+            if (backdrop && typeof ctx.roundRect === 'function') {
+                ctx.beginPath(); ctx.roundRect(0.5, 0.5, CARD_WIDTH - 1, innerHeight - 1, CARD_RADIUS); ctx.stroke();
+            } else {
+                ctx.strokeRect?.(0.5, 0.5, CARD_WIDTH - 1, innerHeight - 1);
+            }
+            ctx.restore?.();
         }
         if (backdrop) ctx.restore?.();
         return { canvas, width: canvas.width, height: canvas.height, logicalWidth, logicalHeight };

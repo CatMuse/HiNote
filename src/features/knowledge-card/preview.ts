@@ -1,4 +1,4 @@
-import { Component } from 'obsidian';
+import { Component, setIcon } from 'obsidian';
 import { t } from '../../i18n';
 import type { CardDraft, CardMode } from './model';
 import type { CardPreferences } from './preferences';
@@ -27,10 +27,10 @@ export function renderLiveCardPreview(container: HTMLElement, options: LivePrevi
     const noteEntries = mode === 'quote'
         ? []
         : draft.notes.map((note, index) => ({ note, index })).filter(item => item.note.selected);
-    const quoteFontSize = isNotebook ? size - 1 : isExcerpt ? size + 3 : size + 1;
+    const quoteFontSize = isNotebook ? size - 1 : size + 1;
     const quoteLineHeight = isNotebook ? Math.ceil(size * 1.65 / 8) * 8 : isExcerpt ? quoteFontSize * 1.68 : isLetterpress ? quoteFontSize * 1.72 : quoteFontSize * 1.7;
-    const noteFontSize = isNotebook ? size - 4 : isExcerpt || isLetterpress ? (showQuote ? size - 4 : size) : (showQuote ? size - 5 : size);
-    const noteLineHeight = isNotebook ? Math.ceil((size - 4) * 1.8 / 8) * 8 : isLetterpress ? noteFontSize * 1.8 : isExcerpt ? noteFontSize * 1.78 : noteFontSize * 1.75;
+    const noteFontSize = isNotebook ? size - 4 : isExcerpt ? (showQuote ? size - 4 : size - 1) : isLetterpress ? (showQuote ? size - 4 : size) : (showQuote ? size - 5 : size);
+    const noteLineHeight = isNotebook ? Math.ceil((size - 4) * 1.8 / 8) * 8 : isLetterpress ? noteFontSize * 1.8 : isExcerpt ? noteFontSize * 1.74 : noteFontSize * 1.75;
     const frame = container.createDiv({ cls: backdrop ? 'knowledge-card-live-frame is-framed' : 'knowledge-card-live-frame' });
     frame.setCssProps({
         '--kc-lw': String(logicalWidth),
@@ -40,6 +40,7 @@ export function renderLiveCardPreview(container: HTMLElement, options: LivePrevi
         '--kc-secondary': palette.secondary,
         '--kc-accent': palette.accent,
         '--kc-rule': palette.rule,
+        '--kc-surface': palette.surface,
         '--kc-serif': CARD_SERIF_FONT,
         '--kc-sans': CARD_SANS_FONT,
         '--kc-quote-fs': String(quoteFontSize),
@@ -78,28 +79,30 @@ export function renderLiveCardPreview(container: HTMLElement, options: LivePrevi
         return field;
     };
     if (isExcerpt) {
-        if (showQuote || preferences.showSource || preferences.showDate) {
-            const hero = card.createDiv({ cls: noteEntries.length ? 'knowledge-card-magazine-hero' : 'knowledge-card-magazine-hero is-solo' });
-            if (preferences.showSource || preferences.showDate) {
-                const meta = hero.createDiv({ cls: 'knowledge-card-magazine-meta' });
-                if (preferences.showSource) {
-                    const source = meta.createEl('input', {
-                        cls: 'knowledge-card-live-input is-magazine-source',
-                        attr: { type: 'text', maxlength: '160', dir: 'auto', spellcheck: 'false', placeholder: t('Source label') }
-                    });
-                    source.value = draft.source;
-                    owner.registerDomEvent(source, 'input', () => {
-                        draft.source = source.value;
-                        onInput();
-                    });
-                }
-                if (preferences.showDate) {
-                    meta.createSpan({ cls: 'knowledge-card-magazine-date', text: date });
-                }
+        if (preferences.showSource || preferences.showDate) {
+            const header = card.createDiv({ cls: 'knowledge-card-bento-header' });
+            const identity = header.createDiv({ cls: 'knowledge-card-bento-identity' });
+            const chip = identity.createSpan({ cls: 'knowledge-card-bento-chip' });
+            setIcon(chip, 'bookmark');
+            if (preferences.showSource) {
+                const source = identity.createEl('input', {
+                    cls: 'knowledge-card-live-input is-bento-source',
+                    attr: { type: 'text', maxlength: '160', dir: 'auto', spellcheck: 'false', placeholder: t('Source label') }
+                });
+                source.value = draft.source;
+                owner.registerDomEvent(source, 'input', () => {
+                    draft.source = source.value;
+                    onInput();
+                });
             }
-            if (showQuote) {
-                createArea(hero, 'is-quote is-inverse', draft.quote, value => { draft.quote = value; });
+            if (preferences.showDate) {
+                const pill = header.createDiv({ cls: 'knowledge-card-bento-pill' });
+                pill.createSpan({ cls: 'knowledge-card-bento-dot' });
+                pill.createSpan({ text: date });
             }
+        }
+        if (showQuote) {
+            createArea(card, 'is-quote', draft.quote, value => { draft.quote = value; });
         }
     } else if (showQuote) {
         bodyHost.createDiv({ cls: 'knowledge-card-live-label', text: t('Highlight') });
@@ -111,11 +114,19 @@ export function renderLiveCardPreview(container: HTMLElement, options: LivePrevi
             ornament.createSpan({ cls: 'knowledge-card-live-ornament-line' });
             ornament.createSpan({ cls: 'knowledge-card-live-ornament-mark', text: '❖' });
             ornament.createSpan({ cls: 'knowledge-card-live-ornament-line' });
-        } else if (showQuote && !isNotebook && !isExcerpt) {
+        } else if (showQuote && isExcerpt) {
+            bodyHost.createDiv({ cls: 'knowledge-card-bento-accent' });
+        } else if (showQuote && !isNotebook) {
             bodyHost.createDiv({ cls: 'knowledge-card-live-divider' });
         }
         const notesSection = bodyHost.createDiv({ cls: showQuote ? 'knowledge-card-live-notes has-quote' : 'knowledge-card-live-notes' });
-        notesSection.createDiv({ cls: 'knowledge-card-live-label', text: t('My thoughts') });
+        if (isExcerpt) {
+            const noteHeader = notesSection.createDiv({ cls: 'knowledge-card-bento-notes-label' });
+            noteHeader.createSpan({ cls: 'knowledge-card-bento-dot' });
+            noteHeader.createSpan({ text: t('My thoughts') });
+        } else {
+            notesSection.createDiv({ cls: 'knowledge-card-live-label', text: t('My thoughts') });
+        }
         noteEntries.forEach((entry, visualIndex) => {
             const item = notesSection.createDiv({ cls: 'knowledge-card-live-note-item' });
             if (isNotebook) {

@@ -6,12 +6,21 @@ export const CARD_SERIF_FONT = 'Georgia, "Songti SC", "Noto Serif CJK SC", serif
 export const CARD_SANS_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
 const SERIF = CARD_SERIF_FONT;
 const SANS = CARD_SANS_FONT;
-export type Ink = 'ink' | 'secondary' | 'accent' | 'inverse';
+export type Ink = 'ink' | 'secondary' | 'accent';
 export interface CardText {
     lines: string[]; x: number; y: number; width: number;
     font: string; lineHeight: number; ink: Ink; centered?: boolean; align?: 'left' | 'center' | 'right'; alpha?: number;
 }
-export interface CardRule { x: number; y: number; width: number; height: number; ink: 'rule' | 'accent' | 'ink'; }
+export interface CardRule {
+    x: number; y: number; width: number; height: number;
+    ink: 'rule' | 'accent' | 'ink' | 'surface';
+    radius?: number;
+    stroke?: 'rule' | 'accent';
+    alpha?: number;
+    strokeAlpha?: number;
+    fadeRight?: boolean;
+    icon?: 'bookmark';
+}
 export interface CardLayout {
     text: CardText[]; rules: CardRule[]; height: number;
     footer: string[]; inset: number; footerAlign: 'left' | 'center' | 'right'; hideFooterRule: boolean;
@@ -32,42 +41,66 @@ export function composeCard(ctx: CanvasRenderingContext2D, content: CardContent,
     const notes = content.notes;
     let bottom = 0, inset = 52;
     if (preferences.layout === 'excerpt') {
-        inset = 52;
+        inset = 48;
         const width = CARD_WIDTH - inset * 2;
-        const metaParts = [preferences.showSource ? content.source : '', preferences.showDate ? content.date : ''].filter(Boolean);
-        const hasHero = !!(content.quote || metaParts.length);
-        let y = 38;
-        if (metaParts.length) {
-            if (preferences.showSource && content.source) {
-                const sourceWidth = preferences.showDate && content.date ? width - 130 : width;
-                y = add(content.source, inset, y, sourceWidth, `500 15px ${SANS}`, 22, 'inverse');
+        const hasSource = !!(preferences.showSource && content.source);
+        const hasDate = !!(preferences.showDate && content.date);
+        let y = 42;
+        if (hasSource || hasDate) {
+            // Refined UI header: tinted squircle bookmark chip + source on left, glowing-dot date pill on right.
+            rules.push({ x: inset, y, width: 36, height: 36, ink: 'accent', alpha: 0.11, radius: 11, stroke: 'accent', strokeAlpha: 0.28, icon: 'bookmark' });
+            let pillWidth = 0;
+            if (hasDate) {
+                ctx.font = `500 12.5px ${SANS}`;
+                const dateTextWidth = ctx.measureText(content.date).width;
+                pillWidth = Math.min(200, Math.ceil(dateTextWidth + 36));
+                const pillX = inset + width - pillWidth;
+                rules.push({ x: pillX, y: y + 5, width: pillWidth, height: 26, ink: 'surface', radius: 13, stroke: 'rule', strokeAlpha: 0.85 });
+                rules.push({ x: pillX + 9, y: y + 12.5, width: 11, height: 11, ink: 'accent', alpha: 0.2, radius: 5.5 });
+                rules.push({ x: pillX + 12, y: y + 15.5, width: 5, height: 5, ink: 'accent', radius: 2.5 });
+                text.push({ lines: [content.date], x: pillX + 24, y: y + 11.5, width: pillWidth - 34, font: `500 12.5px ${SANS}`, lineHeight: 15, ink: 'secondary' });
             }
-            if (preferences.showDate && content.date) {
-                const dateY = preferences.showSource && content.source ? 38 : y;
-                text.push({ lines: [content.date], x: inset, y: dateY, width, font: `400 15px ${SANS}`, lineHeight: 22, ink: 'inverse', align: preferences.showSource && content.source ? 'right' : 'left', alpha: 0.68 });
-                if (!preferences.showSource || !content.source) y += 22;
+            if (hasSource) {
+                const sourceX = inset + 48;
+                const sourceWidth = Math.max(120, width - 48 - (pillWidth ? pillWidth + 14 : 0));
+                const sourceEnd = add(content.source, sourceX, y + 7, sourceWidth, `600 16px ${SANS}`, 22, 'ink');
+                y = Math.max(y + 36, sourceEnd);
+            } else {
+                y += 36;
             }
-            y += 26;
+            rules.push({ x: inset, y: y + 22, width, height: 1, ink: 'rule', fadeRight: true });
+            y += 48;
         }
         if (content.quote) {
-            const fontSize = size + 3, lineHeight = fontSize * 1.68;
-            y = add(content.quote, inset, y, width, `500 ${fontSize}px ${SERIF}`, lineHeight, 'inverse');
+            const fontSize = size + 1, lineHeight = fontSize * 1.68;
+            y = add(content.quote, inset, y, width, `500 ${fontSize}px ${SANS}`, lineHeight, 'ink');
+            if (notes.length) {
+                rules.push({ x: inset, y: y + 20, width: 40, height: 2.5, ink: 'accent', radius: 1.25, fadeRight: true });
+                y += 44;
+            }
         }
-        const heroBottom = hasHero ? Math.ceil(y + 42) : 0;
         if (notes.length) {
-            if (hasHero) rules.push({ x: 0, y: 0, width: CARD_WIDTH, height: heroBottom, ink: 'ink' });
-            y = hasHero ? heroBottom + 34 : 42;
-            y = label(content.notesLabel, inset, y, width) + 14;
+            const boxTop = y;
+            const boxPadX = 24, boxPadY = 22;
+            let innerY = boxTop + boxPadY;
+            const innerWidth = width - boxPadX * 2;
+            rules.push({ x: inset + boxPadX - 3, y: innerY + 4.5, width: 11, height: 11, ink: 'accent', alpha: 0.2, radius: 5.5 });
+            rules.push({ x: inset + boxPadX, y: innerY + 7.5, width: 5, height: 5, ink: 'accent', radius: 2.5 });
+            text.push({ lines: [content.notesLabel], x: inset + boxPadX + 14, y: innerY + 1, width: innerWidth - 14, font: `600 13px ${SANS}`, lineHeight: 19, ink: 'accent' });
+            innerY += 32;
             notes.forEach((note, index) => {
-                if (index) y += 20;
-                const fontSize = content.quote ? size - 4 : size, lineHeight = fontSize * 1.78;
-                y = add(note, inset, y, width, `400 ${fontSize}px ${SANS}`, lineHeight, 'secondary');
+                if (index) {
+                    rules.push({ x: inset + boxPadX, y: innerY + 8, width: innerWidth, height: 1, ink: 'rule', alpha: 0.55 });
+                    innerY += 20;
+                }
+                const fontSize = content.quote ? size - 4 : size - 1, lineHeight = fontSize * 1.74;
+                innerY = add(note, inset + boxPadX, innerY, innerWidth, `400 ${fontSize}px ${SANS}`, lineHeight, 'secondary');
             });
-            bottom = y;
-        } else {
-            rules.push({ x: 0, y: 0, width: CARD_WIDTH, height: Math.max(320, heroBottom + 16), ink: 'ink' });
-            bottom = heroBottom;
+            const boxHeight = innerY - boxTop + boxPadY;
+            rules.unshift({ x: inset, y: boxTop, width, height: boxHeight, ink: 'surface', radius: 16, stroke: 'rule', strokeAlpha: 0.85 });
+            y = boxTop + boxHeight;
         }
+        bottom = y;
     } else if (preferences.layout === 'letterpress') {
         inset = 64;
         const width = CARD_WIDTH - inset * 2;
@@ -154,7 +187,7 @@ export function composeCard(ctx: CanvasRenderingContext2D, content: CardContent,
     const height = preferences.layout === 'letterpress'
         ? Math.ceil((frameBottom ?? bottom) + (footer.length ? 24 + footer.length * 28 + 26 : 24))
         : preferences.layout === 'excerpt'
-            ? Math.ceil(bottom + (notes.length ? 44 : 16))
+            ? Math.ceil(bottom + 44)
             : Math.ceil(bottom + 48 + (footer.length ? 32 + footer.length * 28 : 0));
     return { text, rules, height, footer, inset, footerAlign: 'left', hideFooterRule: preferences.layout === 'notebook' || preferences.layout === 'letterpress', frameBottom };
 }

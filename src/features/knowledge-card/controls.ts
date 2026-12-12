@@ -12,7 +12,7 @@ interface ControlOptions {
 const THEME_LABELS = { paper: 'Paper', sage: 'Sage', night: 'Midnight', ocean: 'Ocean', rose: 'Rose', sand: 'Sand' };
 const LAYOUT_LABELS: Record<CardLayoutId, string> = {
     editorial: 'Reading journal',
-    excerpt: 'Magazine',
+    excerpt: 'Modern card',
     letterpress: 'Letterpress',
     notebook: 'Notebook'
 };
@@ -29,12 +29,15 @@ function buildLayoutWireframe(slot: HTMLElement, layout: CardLayoutId): void {
         return;
     }
     if (layout === 'excerpt') {
-        const hero = page.createDiv({ cls: 'kc-wf-hero' });
-        hero.createDiv({ cls: 'kc-wf-line is-inv is-w90' });
-        hero.createDiv({ cls: 'kc-wf-line is-inv is-w65' });
-        const lower = page.createDiv({ cls: 'kc-wf-lower' });
-        lower.createDiv({ cls: 'kc-wf-line is-soft is-w80' });
-        lower.createDiv({ cls: 'kc-wf-line is-soft is-w55' });
+        const body = page.createDiv({ cls: 'kc-wf-body' });
+        const top = body.createDiv({ cls: 'kc-wf-bento-top' });
+        top.createDiv({ cls: 'kc-wf-bento-chip' });
+        top.createDiv({ cls: 'kc-wf-line is-strong is-w55' });
+        top.createDiv({ cls: 'kc-wf-bento-pill' });
+        body.createDiv({ cls: 'kc-wf-line is-title is-w85' });
+        const panel = body.createDiv({ cls: 'kc-wf-bento-box' });
+        panel.createDiv({ cls: 'kc-wf-line is-soft is-w80' });
+        panel.createDiv({ cls: 'kc-wf-line is-soft is-w55' });
         return;
     }
     if (layout === 'letterpress') {
