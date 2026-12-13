@@ -2,6 +2,7 @@ import { App, TFile, Notice } from "obsidian";
 import { HighlightInfo, CommentItem } from "../../../types/highlight";
 import { ExportService } from "../../../services/ExportService";
 import { t } from "../../../i18n";
+import type { CardSettingsAccess, KnowledgeCardModal } from "../../../features/knowledge-card/KnowledgeCardModal";
 
 /**
  * 导出管理器
@@ -11,9 +12,13 @@ import { t } from "../../../i18n";
  * 3. 处理导出为图片的逻辑
  */
 export class ExportManager {
+    private disposed = false;
+    private openRequest = 0;
+    private cardModal: KnowledgeCardModal | null = null;
     constructor(
         private app: App,
-        private exportService: ExportService
+        private exportService: ExportService,
+        private cardSettings?: CardSettingsAccess
     ) {}
 
     /**
@@ -44,10 +49,12 @@ export class ExportManager {
      */
     async exportHighlightAsImage(highlight: HighlightInfo & { comments?: CommentItem[] }): Promise<void> {
         try {
-            // 动态导入 html2canvas
-            const html2canvas = (await import('html2canvas')).default;
-            const { ExportPreviewModal } = await import('../../../templates/ExportModal');
-            new ExportPreviewModal(this.app, highlight, html2canvas).open();
+            const request = ++this.openRequest;
+            const { KnowledgeCardModal } = await import('../../../features/knowledge-card/KnowledgeCardModal');
+            if (this.disposed || request !== this.openRequest) return;
+            this.cardModal?.close();
+            this.cardModal = new KnowledgeCardModal(this.app, highlight, this.cardSettings);
+            this.cardModal.open();
         } catch (error) {
             console.error('[ExportManager] Error exporting as image:', error);
             new Notice(t("Export failed: Failed to load necessary components."));
@@ -58,6 +65,7 @@ export class ExportManager {
      * 销毁导出管理器
      */
     destroy(): void {
-        // Toolbar buttons are owned by the view Component lifecycle.
+        this.disposed = true; this.openRequest++;
+        this.cardModal?.close(); this.cardModal = null;
     }
 }

@@ -159,6 +159,8 @@ export class HighlightService {
         return this.indexer.getAllHighlightsFromCache();
     }
 
+    getFailedHighlightFiles(): string[] { return this.indexer.getFailedFiles(); }
+
     async searchHighlightsFromIndex(searchTerm: string): Promise<ScannedHighlight[]> {
         return this.indexer.searchHighlightsFromIndex(searchTerm);
     }

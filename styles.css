@@ -548,6 +548,7 @@ settings:
     overflow-wrap: break-word;
     word-wrap: break-word;
     word-break: break-word;
+    transition: color 0.18s ease;
 }
 
 .highlight-text-decorator {
@@ -556,6 +557,7 @@ settings:
     background-color: var(--text-highlight-bg);
     border-radius: 1.5px;
     flex-shrink: 0;
+    transition: opacity 0.18s ease;
 }
 
 /* ===================================
@@ -1684,81 +1686,6 @@ settings:
    导出功能
    =================================== */
 
-/* === 导出模态框 === */
-
-.highlight-export-modal {
-    max-width: 800px;
-    min-height: 400px;  /* 设置最小高度 */
-    max-height: 90vh;   /* 设置最大高度 */
-    height: auto;       /* 自适应内容高度 */
-    display: flex;
-    flex-direction: column;
-}
-
-.highlight-export-main-container {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    overflow: visible;  /* 改为 visible，允许内容超出而不被裁切 */
-    padding: 12px 0px;  /* 保持内边距 */
-}
-
-.highlight-export-preview-container {
-    padding: 20px;
-    margin: 16px 0;
-    background-color: var(--background-secondary);
-    border-radius: 8px;
-    max-height: 70vh;
-    overflow-y: auto;
-}
-
-.highlight-export-modal-buttons {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    padding: 16px;
-    margin: 0 -16px -16px -16px;  /* 抵消 Modal 的 padding */
-    border-top: 1px solid var(--background-modifier-border);
-    background-color: var(--background-primary);  /* 添加背景色 */
-}
-
-/* 导出容器样式 */
-.highlight-export-container {
-    padding: 20px;
-    margin: 0;
-    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-    width: 480px;
-}
-
-/* 预览容器样式 */
-.highlight-export-preview {
-    padding: 20px;
-    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-    border-radius: 4px;
-}
-
-/* 悬停效果 */
-.highlight-export-card-modern:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.15);
-}
-
-/* 深色模式适配 */
-.theme-dark .highlight-export-card-modern {
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-}
-
-.theme-dark .highlight-export-card-modern:hover {
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
-}
-
-/* 亮色模式适配 */
-.theme-light .highlight-export-card-modern {
-    background: linear-gradient(to bottom right,
-        var(--background-primary) 0%,
-        var(--background-primary-alt) 100%);
-}
-
 /* 设置页面样式 */
 .prompt-settings-container {
     background-color: var(--background-secondary);
@@ -1884,11 +1811,29 @@ settings:
 }
 
 .highlight-card:hover {
-    background-color: var(--background-primary);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    transition: box-shadow 0.2s ease-in-out;
+    background-color: var(--highlight-card-bg-color, var(--background-primary));
+    border-color: color-mix(in srgb, var(--background-modifier-border) 90%, var(--text-muted) 10%);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.09), 0 2px 6px rgba(0, 0, 0, 0.05);
+    transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     opacity: 1;
-    color: var(--text-accent);
+}
+
+.theme-dark .highlight-card:hover {
+    background-color: color-mix(in srgb, var(--highlight-card-bg-color, var(--background-primary)) 96%, var(--text-normal) 4%);
+    border-color: color-mix(in srgb, var(--background-modifier-border) 88%, var(--text-muted) 12%);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+.highlight-card.selected:hover {
+    border-color: var(--interactive-accent);
+}
+
+.highlight-card:hover .highlight-text {
+    color: var(--text-normal);
+}
+
+.highlight-card:hover .highlight-text-decorator {
+    opacity: 1;
 }
 
 .highlight-card.in-main-view .highlight-text-content {
@@ -2407,210 +2352,6 @@ settings:
 .hi-note-input[disabled] {
     cursor: not-allowed;
     background-color: var(--background-modifier-form-field-highlighted);
-}
-
-/* 特定样式 */
-.highlight-export-card {
-    transition: all 0.3s ease;
-}
-
-/* 学术模板 */
-.highlight-export-card-academic {
-    padding: 12px 24px 24px 24px;
-    background-color: var(--background-primary);
-    border: 2px solid var(--background-modifier-border);
-    font-family: "Times New Roman", Times, serif;
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-}
-
-.highlight-export-card-academic .highlight-export-quote {
-    font-size: 1em;
-    line-height: 1.8;
-    font-style: italic;
-    color: var(--text-normal);
-    margin: 16px 0;
-}
-
-.highlight-export-card-academic .highlight-export-footer {
-    color: var(--text-muted);
-    font-size: 0.9em;
-    line-height: var(--highlight-text-line-height);
-}
-
-/* 交媒体模板 */
-.highlight-export-card-social {
-    padding: 20px;
-    background-color: var(--background-primary);
-    border-radius: 12px;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
-}
-
-.highlight-export-card-social .highlight-export-header {
-    display: flex;
-    align-items: center;
-    margin-bottom: 20px;
-}
-
-.highlight-export-card-social .highlight-export-logo {
-    margin-right: 10px;
-    display: flex;
-    align-items: center;
-}
-
-.highlight-export-card-social .highlight-export-app-name {
-    font-weight: 600;
-    color: var(--text-normal);
-    line-height: 24px; /* 与Logo高度匹配 */
-    display: flex;
-    align-items: center;
-}
-
-.highlight-export-card-social .highlight-export-quote {
-    font-size: 1em;
-    line-height: 1.6;
-    color: var(--text-normal);
-    margin: 20px 0;
-}
-
-.highlight-export-card-social .highlight-export-footer {
-    color: var(--text-muted);
-    font-size: 0.9em;
-    line-height: var(--highlight-text-line-height);
-}
-
-/* 默认模板（现代风格）样式优化 */
-.highlight-export-card-modern {
-    padding: 24px;
-    background-color: var(--background-primary);
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-    position: relative;
-    overflow: hidden;
-}
-
-/* 批注导出样式 */
-.highlight-export-comments-section {
-    margin: 4px 0;
-    padding: 4px 0;
-}
-
-.highlight-export-comments-divider {
-    height: 1px;
-    background-color: var(--background-modifier-border);
-    margin: 10px 0;
-    opacity: 0.5;
-}
-
-.highlight-export-comments-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.highlight-export-comment-item {
-    margin-bottom: 8px;
-    padding: 10px 12px;
-    background-color: var(--background-secondary);
-    border-radius: 6px;
-}
-
-.highlight-export-comment-content {
-    color: var(--text-normal);
-    line-height: 1.5;
-    font-size: 0.95em;
-}
-
-.highlight-export-comment-time {
-    margin-top: 5px;
-    font-size: 0.75em;
-    color: var(--text-muted);
-    text-align: right;
-}
-
-/* 开关样式 */
-/* 新的复选框样式 */
-.highlight-export-checkbox-container {
-    display: flex;
-    align-items: center;
-    margin-right: auto; /* 将复选框推到左侧 */
-    gap: 4px;
-}
-
-.highlight-export-checkbox {
-    cursor: pointer;
-    margin: 0;
-}
-
-.highlight-export-checkbox-label {
-    cursor: pointer;
-    user-select: none;
-    font-size: 14px;
-    color: var(--text-normal);
-}
-
-/* 背景装饰 */
-.highlight-export-card-modern::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 4px;
-    background: linear-gradient(to bottom right,
-        var(--interactive-accent) 0%,
-        var(--interactive-accent-hover) 100%);
-}
-
-/* 引号装饰 */
-.highlight-export-card-modern .highlight-export-quote-decoration {
-    position: absolute;
-    top: 24px;
-    right: 24px;
-    opacity: 0.06;
-    transform: scale(2);
-}
-
-/* 引用内容区域 */
-.highlight-export-card-modern .highlight-export-quote-section {
-    position: relative;
-    padding: 24px 0;
-}
-
-.highlight-export-card-modern .highlight-export-quote {
-    font-size: 1em;
-    line-height: 1.7;
-    color: var(--text-normal);
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    margin: 0;
-    position: relative;
-    z-index: 1;
-}
-
-/* 底部信息样式 */
-.highlight-export-card-modern .highlight-export-footer {
-    margin-top: 8px;
-    padding-top: 20px;
-    border-top: 1px solid var(--background-modifier-border);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    color: var(--text-muted);
-}
-
-.highlight-export-card-modern .highlight-export-source {
-    font-size: 0.9em;
-    font-weight: 400;
-    display: flex;
-    align-items: center;
-}
-
-.highlight-export-card-modern .highlight-export-date {
-    font-size: 0.9em;
-    font-weight: 400;
-    display: flex;
-    align-items: center;
 }
 
 /* 文件批注标签样式 */
@@ -6174,3 +5915,156 @@ button.hicard-study-exit:hover { color: var(--text-normal); background: var(--ba
     background: color-mix(in srgb, var(--rating-color) 10%, var(--background-primary));
     box-shadow: none;
 }
+
+.highlight-load-warning {
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: var(--radius-s);
+    color: var(--text-warning);
+    font-size: var(--font-ui-small);
+}
+
+/* Knowledge card studio: independent preview and settings scroll regions. */
+.modal.knowledge-card-modal { width: min(720px, calc(100vw - 40px)); max-width: 720px; padding: 0; overflow: hidden; }
+.modal.knowledge-card-modal .modal-header { display: none; }
+.modal.knowledge-card-modal .modal-close-button { top: 10px; right: 12px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+.knowledge-card-studio { display: flex; flex-direction: column; margin: 0; padding: 0; height: min(620px, 84vh); overflow: hidden; }
+.knowledge-card-header { display: flex; align-items: center; height: 48px; padding: 0 44px 0 18px; border-bottom: 1px solid var(--background-modifier-border); flex-shrink: 0; }
+.knowledge-card-title-group { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.knowledge-card-header h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.knowledge-card-meta { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.knowledge-card-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 256px; flex: 1; min-height: 0; overflow: hidden; }
+.knowledge-card-stage { padding: 16px; background: var(--background-secondary); min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.knowledge-card-preview { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; width: 100%; display: flex; flex-direction: column; align-items: center; padding: 2px; scrollbar-width: thin; }
+.knowledge-card-live-frame { container-type: inline-size; width: 100%; flex-shrink: 0; margin: auto 0; box-sizing: border-box; border-radius: 3px; }
+.knowledge-card-live-frame.is-framed { padding: 5.06%; }
+.knowledge-card-live-card { position: relative; box-sizing: border-box; width: 100%; background: linear-gradient(135deg, var(--kc-bg), var(--kc-end)); color: var(--kc-ink); border-radius: 3px; box-shadow: 0 6px 24px rgba(0,0,0,.08); padding: calc(42 * 100cqi / var(--kc-lw, 640)) calc(52 * 100cqi / var(--kc-lw, 640)) calc(36 * 100cqi / var(--kc-lw, 640)); }
+.knowledge-card-live-frame.is-framed .knowledge-card-live-card { border-radius: calc(22 * 100cqi / var(--kc-lw, 712)); box-shadow: 0 8px 24px rgba(15, 23, 42, .16); }
+.knowledge-card-live-card.is-notebook { padding-left: calc(68 * 100cqi / var(--kc-lw, 640)); padding-right: calc(44 * 100cqi / var(--kc-lw, 640)); }
+.knowledge-card-live-card.is-notebook::before { content: ''; position: absolute; left: calc(51 * 100cqi / var(--kc-lw, 640)); top: calc(28 * 100cqi / var(--kc-lw, 640)); bottom: calc(36 * 100cqi / var(--kc-lw, 640)); width: 1px; background: var(--kc-accent); pointer-events: none; }
+.knowledge-card-live-card.is-notebook .knowledge-card-live-footer { border-top: 0; padding-top: 0; margin-top: calc(18 * 100cqi / var(--kc-lw, 640)); }
+.knowledge-card-live-card.is-excerpt { padding: calc(42 * 100cqi / var(--kc-lw, 640)) calc(48 * 100cqi / var(--kc-lw, 640)) calc(44 * 100cqi / var(--kc-lw, 640)); border: 1px solid color-mix(in srgb, var(--kc-rule) 85%, transparent); background: radial-gradient(circle at 90% 8%, color-mix(in srgb, var(--kc-accent) 12%, transparent) 0%, transparent 54%), linear-gradient(135deg, var(--kc-bg), var(--kc-end)); }
+.knowledge-card-bento-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: calc(12 * 100cqi / var(--kc-lw, 640)); padding-bottom: calc(22 * 100cqi / var(--kc-lw, 640)); margin-bottom: calc(26 * 100cqi / var(--kc-lw, 640)); }
+.knowledge-card-bento-header::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--kc-rule), transparent); }
+.knowledge-card-bento-identity { display: flex; align-items: center; gap: calc(12 * 100cqi / var(--kc-lw, 640)); flex: 1; min-width: 0; }
+.knowledge-card-bento-chip { width: calc(36 * 100cqi / var(--kc-lw, 640)); height: calc(36 * 100cqi / var(--kc-lw, 640)); border-radius: calc(11 * 100cqi / var(--kc-lw, 640)); background: color-mix(in srgb, var(--kc-accent) 11%, transparent); border: 1px solid color-mix(in srgb, var(--kc-accent) 28%, transparent); color: var(--kc-accent); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; user-select: none; box-sizing: border-box; }
+.knowledge-card-bento-chip svg { width: calc(16 * 100cqi / var(--kc-lw, 640)); height: calc(16 * 100cqi / var(--kc-lw, 640)); }
+.knowledge-card-live-card.is-excerpt .knowledge-card-live-input.is-bento-source { flex: 1; min-width: 0; width: auto; height: auto; margin: 0 0 0 calc(-8 * 100cqi / var(--kc-lw, 640)); font-family: var(--kc-sans); font-weight: 600; font-size: calc(16 * 100cqi / var(--kc-lw, 640)); line-height: calc(22 * 100cqi / var(--kc-lw, 640)); letter-spacing: -0.01em; color: var(--kc-ink); }
+.knowledge-card-bento-pill { display: inline-flex; align-items: center; gap: calc(7 * 100cqi / var(--kc-lw, 640)); height: calc(26 * 100cqi / var(--kc-lw, 640)); padding: 0 calc(12 * 100cqi / var(--kc-lw, 640)); border-radius: 999px; background: var(--kc-surface); border: 1px solid color-mix(in srgb, var(--kc-rule) 85%, transparent); font-family: var(--kc-sans); font-weight: 500; font-size: calc(12.5 * 100cqi / var(--kc-lw, 640)); font-variant-numeric: tabular-nums; line-height: 1; color: var(--kc-secondary); flex-shrink: 0; user-select: none; box-sizing: border-box; }
+.knowledge-card-bento-dot { width: calc(5 * 100cqi / var(--kc-lw, 640)); height: calc(5 * 100cqi / var(--kc-lw, 640)); border-radius: 50%; background: var(--kc-accent); box-shadow: 0 0 0 calc(3 * 100cqi / var(--kc-lw, 640)) color-mix(in srgb, var(--kc-accent) 20%, transparent); flex-shrink: 0; }
+.knowledge-card-live-card.is-excerpt .knowledge-card-live-input.is-quote { font-family: var(--kc-sans); font-weight: 500; letter-spacing: -0.01em; }
+.knowledge-card-bento-accent { width: calc(40 * 100cqi / var(--kc-lw, 640)); height: 2.5px; border-radius: 1.25px; background: linear-gradient(90deg, var(--kc-accent), transparent); margin: calc(20 * 100cqi / var(--kc-lw, 640)) 0 calc(22 * 100cqi / var(--kc-lw, 640)); }
+.knowledge-card-live-card.is-excerpt .knowledge-card-live-notes { background: var(--kc-surface); border: 1px solid color-mix(in srgb, var(--kc-rule) 85%, transparent); border-radius: calc(16 * 100cqi / var(--kc-lw, 640)); padding: calc(22 * 100cqi / var(--kc-lw, 640)) calc(24 * 100cqi / var(--kc-lw, 640)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06); }
+.knowledge-card-live-card.is-excerpt .knowledge-card-live-note-item + .knowledge-card-live-note-item { margin-top: calc(12 * 100cqi / var(--kc-lw, 640)); padding-top: calc(12 * 100cqi / var(--kc-lw, 640)); border-top: 1px solid color-mix(in srgb, var(--kc-rule) 55%, transparent); }
+.knowledge-card-bento-notes-label { display: flex; align-items: center; gap: calc(9 * 100cqi / var(--kc-lw, 640)); font-family: var(--kc-sans); font-weight: 600; font-size: calc(13 * 100cqi / var(--kc-lw, 640)); line-height: calc(19 * 100cqi / var(--kc-lw, 640)); letter-spacing: 0.03em; color: var(--kc-accent); margin-bottom: calc(12 * 100cqi / var(--kc-lw, 640)); user-select: none; }
+.knowledge-card-live-card.is-letterpress { padding: calc(22 * 100cqi / var(--kc-lw, 640)) calc(22 * 100cqi / var(--kc-lw, 640)) calc(24 * 100cqi / var(--kc-lw, 640)); }
+.knowledge-card-lp-box { position: relative; border: 1px solid var(--kc-rule); padding: calc(42 * 100cqi / var(--kc-lw, 640)) calc(42 * 100cqi / var(--kc-lw, 640)) calc(38 * 100cqi / var(--kc-lw, 640)); }
+.knowledge-card-lp-box::before { content: ''; position: absolute; inset: calc(4 * 100cqi / var(--kc-lw, 640)); border: 1px solid var(--kc-rule); pointer-events: none; }
+.kc-lp-corner { position: absolute; width: calc(5 * 100cqi / var(--kc-lw, 640)); height: calc(5 * 100cqi / var(--kc-lw, 640)); border: 1px solid var(--kc-rule); box-sizing: border-box; pointer-events: none; }
+.kc-lp-corner.is-tl { left: calc(-5 * 100cqi / var(--kc-lw, 640)); top: calc(-5 * 100cqi / var(--kc-lw, 640)); }
+.kc-lp-corner.is-tr { right: calc(-5 * 100cqi / var(--kc-lw, 640)); top: calc(-5 * 100cqi / var(--kc-lw, 640)); }
+.kc-lp-corner.is-bl { left: calc(-5 * 100cqi / var(--kc-lw, 640)); bottom: calc(-5 * 100cqi / var(--kc-lw, 640)); }
+.kc-lp-corner.is-br { right: calc(-5 * 100cqi / var(--kc-lw, 640)); bottom: calc(-5 * 100cqi / var(--kc-lw, 640)); }
+.knowledge-card-live-ornament { display: flex; align-items: center; justify-content: center; gap: calc(10 * 100cqi / var(--kc-lw, 640)); margin: calc(22 * 100cqi / var(--kc-lw, 640)) 0 calc(20 * 100cqi / var(--kc-lw, 640)); user-select: none; }
+.knowledge-card-live-ornament-line { width: calc(46 * 100cqi / var(--kc-lw, 640)); height: 1px; background: var(--kc-rule); }
+.knowledge-card-live-ornament-mark { font-size: calc(13 * 100cqi / var(--kc-lw, 640)); line-height: 1; color: var(--kc-accent); }
+.knowledge-card-live-card.is-letterpress .knowledge-card-live-footer { justify-content: flex-start; border-top: 0; padding-top: 0; margin-top: calc(18 * 100cqi / var(--kc-lw, 640)); opacity: 0.72; }
+.knowledge-card-lp-badge { width: calc(20 * 100cqi / var(--kc-lw, 640)); height: calc(20 * 100cqi / var(--kc-lw, 640)); border-radius: 50%; background: var(--kc-secondary); color: var(--kc-bg); font-family: var(--kc-sans); font-weight: 700; font-size: calc(11 * 100cqi / var(--kc-lw, 640)); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; user-select: none; }
+.knowledge-card-live-card.is-letterpress .knowledge-card-live-input.is-source { margin-left: 0; padding-left: calc(4 * 100cqi / var(--kc-lw, 640)); padding-right: calc(4 * 100cqi / var(--kc-lw, 640)); }
+.knowledge-card-live-label { font-family: var(--kc-sans); font-weight: 600; font-size: calc(18 * 100cqi / var(--kc-lw, 640)); line-height: calc(26 * 100cqi / var(--kc-lw, 640)); color: var(--kc-accent); margin-bottom: calc(14 * 100cqi / var(--kc-lw, 640)); user-select: none; }
+.knowledge-card-live-divider { width: calc(32 * 100cqi / var(--kc-lw, 640)); height: 2px; background: var(--kc-accent); margin: calc(22 * 100cqi / var(--kc-lw, 640)) 0 calc(18 * 100cqi / var(--kc-lw, 640)); }
+.knowledge-card-live-card.is-notebook .knowledge-card-live-notes.has-quote { margin-top: calc(24 * 100cqi / var(--kc-lw, 640)); }
+.knowledge-card-live-note-item { position: relative; }
+.knowledge-card-live-note-item + .knowledge-card-live-note-item { margin-top: calc(18 * 100cqi / var(--kc-lw, 640)); }
+.knowledge-card-live-note-num { position: absolute; left: calc(-48 * 100cqi / var(--kc-lw, 640)); top: calc(4 * 100cqi / var(--kc-lw, 640)); font-family: var(--kc-sans); font-weight: 600; font-size: calc(15 * 100cqi / var(--kc-lw, 640)); line-height: calc(var(--kc-note-lh, 40) * 100cqi / var(--kc-lw, 640)); color: var(--kc-accent); user-select: none; }
+.knowledge-card-live-card .knowledge-card-live-input, .knowledge-card-live-card .knowledge-card-live-display { display: block; width: calc(100% + 16 * 100cqi / var(--kc-lw, 640)); margin: 0 calc(-8 * 100cqi / var(--kc-lw, 640)); padding: calc(4 * 100cqi / var(--kc-lw, 640)) calc(8 * 100cqi / var(--kc-lw, 640)); box-sizing: border-box; border: 0; border-radius: 6px; background: transparent; background-color: transparent; box-shadow: none; outline: none; resize: none; overflow: hidden; transition: box-shadow 120ms ease, background-color 120ms ease; }
+.knowledge-card-live-card .knowledge-card-live-display { cursor: text; white-space: pre-wrap; overflow-wrap: break-word; min-height: 1em; }
+.knowledge-card-live-card .is-hidden { display: none; }
+.knowledge-card-live-card .knowledge-card-live-input:hover, .knowledge-card-live-card .knowledge-card-live-display:hover { background-color: color-mix(in srgb, var(--interactive-accent) 5%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--interactive-accent) 40%, transparent); }
+.knowledge-card-live-card .knowledge-card-live-input:focus, .knowledge-card-live-card .knowledge-card-live-input:focus-visible, .knowledge-card-live-card .knowledge-card-live-display:focus-visible { background-color: color-mix(in srgb, var(--interactive-accent) 4%, transparent); box-shadow: 0 0 0 1.5px var(--interactive-accent); outline: none; }
+.knowledge-card-live-card .knowledge-card-live-input.is-quote, .knowledge-card-live-card .knowledge-card-live-display.is-quote { font-family: var(--kc-serif); font-weight: 500; font-size: calc(var(--kc-quote-fs, 28) * 100cqi / var(--kc-lw, 640)); line-height: calc(var(--kc-quote-lh, 47.6) * 100cqi / var(--kc-lw, 640)); color: var(--kc-ink); }
+.knowledge-card-live-card.is-excerpt .knowledge-card-live-display.is-quote { font-family: var(--kc-sans); font-weight: 500; letter-spacing: -0.01em; }
+.knowledge-card-live-card.is-notebook .knowledge-card-live-input.is-quote, .knowledge-card-live-card.is-notebook .knowledge-card-live-display.is-quote { font-family: var(--kc-sans); font-weight: 400; background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--kc-quote-lh, 48) * 100cqi / var(--kc-lw, 640) - 1px), var(--kc-rule) calc(var(--kc-quote-lh, 48) * 100cqi / var(--kc-lw, 640) - 1px), var(--kc-rule) calc(var(--kc-quote-lh, 48) * 100cqi / var(--kc-lw, 640))); background-origin: content-box; }
+.knowledge-card-live-card .knowledge-card-live-input.is-note, .knowledge-card-live-card .knowledge-card-live-display.is-note { font-family: var(--kc-sans); font-weight: 400; font-size: calc(var(--kc-note-fs, 22) * 100cqi / var(--kc-lw, 640)); line-height: calc(var(--kc-note-lh, 38.5) * 100cqi / var(--kc-lw, 640)); color: var(--kc-secondary); }
+.knowledge-card-live-card.is-notebook .knowledge-card-live-input.is-note, .knowledge-card-live-card.is-notebook .knowledge-card-live-display.is-note { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--kc-note-lh, 40) * 100cqi / var(--kc-lw, 640) - 1px), var(--kc-rule) calc(var(--kc-note-lh, 40) * 100cqi / var(--kc-lw, 640) - 1px), var(--kc-rule) calc(var(--kc-note-lh, 40) * 100cqi / var(--kc-lw, 640))); background-origin: content-box; }
+.knowledge-card-live-display .is-md-bold { font-weight: 700; }
+.knowledge-card-live-display .is-md-italic { font-style: italic; }
+.knowledge-card-live-display .is-md-strike { text-decoration: line-through; opacity: 0.72; }
+.knowledge-card-live-display .is-md-code { font-family: var(--kc-mono); font-size: 0.88em; background: var(--kc-surface); padding: 0.04em 0.28em; border-radius: 4px; }
+.knowledge-card-live-display .is-md-mark { background: color-mix(in srgb, var(--kc-accent) 18%, transparent); padding: 0.02em 0.14em; border-radius: 3px; }
+.knowledge-card-live-footer { display: flex; align-items: center; gap: calc(8 * 100cqi / var(--kc-lw, 640)); margin-top: calc(32 * 100cqi / var(--kc-lw, 640)); padding-top: calc(14 * 100cqi / var(--kc-lw, 640)); border-top: 1px solid var(--kc-rule); font-family: var(--kc-sans); font-size: calc(18 * 100cqi / var(--kc-lw, 640)); line-height: calc(28 * 100cqi / var(--kc-lw, 640)); color: var(--kc-secondary); }
+.knowledge-card-live-card .knowledge-card-live-input.is-source { flex: 0 1 auto; field-sizing: content; min-width: 24px; max-width: 100%; width: auto; height: auto; margin: 0 0 0 calc(-8 * 100cqi / var(--kc-lw, 640)); font-family: var(--kc-sans); font-size: calc(18 * 100cqi / var(--kc-lw, 640)); line-height: calc(28 * 100cqi / var(--kc-lw, 640)); color: var(--kc-secondary); }
+.knowledge-card-live-dot, .knowledge-card-live-date { flex-shrink: 0; user-select: none; }
+.knowledge-card-controls { display: flex; flex-direction: column; border-left: 1px solid var(--background-modifier-border); min-width: 0; min-height: 0; overflow: hidden; }
+.knowledge-card-panel { padding: 14px; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.knowledge-card-control-label, .knowledge-card-field > span { display: block; margin-bottom: 5px; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.knowledge-card-layouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.knowledge-card-layout { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px 5px 6px; height: auto; border: 1px solid var(--background-modifier-border); background: var(--background-primary); border-radius: 6px; box-shadow: none; font-size: 11px; text-align: center; white-space: normal; }
+.knowledge-card-layout-thumbnail { height: 52px; padding: 5px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px; background: var(--background-secondary); }
+.knowledge-card-wireframe { position: relative; width: 64px; height: 100%; border-radius: 3px; background: var(--background-primary); border: 1px solid var(--background-modifier-border); box-sizing: border-box; overflow: hidden; }
+.knowledge-card-wireframe .kc-wf-body { display: flex; flex-direction: column; gap: 3px; padding: 6px 7px; height: 100%; box-sizing: border-box; }
+.knowledge-card-wireframe .kc-wf-eyebrow { width: 16px; height: 2px; border-radius: 1px; background: var(--interactive-accent); opacity: .75; }
+.knowledge-card-wireframe .kc-wf-line { height: 2.5px; border-radius: 1.5px; background: var(--text-muted); }
+.knowledge-card-wireframe .kc-wf-line.is-title { height: 3.5px; background: var(--text-normal); opacity: .78; }
+.knowledge-card-wireframe .kc-wf-line.is-strong { height: 2.5px; background: var(--text-normal); opacity: .68; }
+.knowledge-card-wireframe .kc-wf-line.is-soft { height: 2px; background: var(--text-faint); opacity: .8; }
+.knowledge-card-wireframe .kc-wf-line.is-w90 { width: 90%; }
+.knowledge-card-wireframe .kc-wf-line.is-w85 { width: 85%; }
+.knowledge-card-wireframe .kc-wf-line.is-w80 { width: 80%; }
+.knowledge-card-wireframe .kc-wf-line.is-w65 { width: 65%; }
+.knowledge-card-wireframe .kc-wf-line.is-w60 { width: 60%; }
+.knowledge-card-wireframe .kc-wf-line.is-w55 { width: 55%; }
+.knowledge-card-wireframe .kc-wf-accent-bar { width: 12px; height: 2px; border-radius: 1px; background: var(--interactive-accent); margin: 2px 0; }
+.knowledge-card-wireframe.is-notebook { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 6px, var(--background-modifier-border) 6px, var(--background-modifier-border) 7px); }
+.knowledge-card-wireframe.is-notebook .kc-wf-margin { position: absolute; left: 11px; top: 0; bottom: 0; width: 1.5px; background: var(--interactive-accent); opacity: .75; }
+.knowledge-card-wireframe.is-notebook .kc-wf-body { padding: 7px 6px 5px 16px; gap: 4.5px; }
+.knowledge-card-wireframe.is-notebook .kc-wf-gap { height: 2px; }
+.knowledge-card-wireframe.is-excerpt .kc-wf-bento-top { display: flex; align-items: center; gap: 3px; padding-bottom: 3px; border-bottom: 1px solid var(--background-modifier-border); }
+.knowledge-card-wireframe.is-excerpt .kc-wf-bento-chip { width: 6px; height: 6px; border-radius: 2px; background: var(--interactive-accent); opacity: .75; flex-shrink: 0; }
+.knowledge-card-wireframe.is-excerpt .kc-wf-bento-pill { width: 10px; height: 4px; border-radius: 999px; border: 1px solid var(--background-modifier-border); margin-left: auto; flex-shrink: 0; }
+.knowledge-card-wireframe.is-excerpt .kc-wf-bento-box { margin-top: 1px; padding: 3.5px 4px; border-radius: 3px; border: 1px solid var(--background-modifier-border); background: var(--background-secondary); display: flex; flex-direction: column; gap: 2px; }
+.knowledge-card-wireframe.is-letterpress { padding: 3px; }
+.knowledge-card-wireframe.is-letterpress .kc-wf-double-frame { height: 100%; border: 1px solid var(--background-modifier-border); box-shadow: inset 0 0 0 1px var(--background-primary), inset 0 0 0 1.75px var(--background-modifier-border); padding: 5px 6px; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; }
+.knowledge-card-wireframe.is-letterpress .kc-wf-ornament { display: flex; align-items: center; justify-content: center; gap: 3px; margin: 1px 0; }
+.knowledge-card-wireframe.is-letterpress .kc-wf-ornament span { width: 10px; height: 1px; background: var(--background-modifier-border); }
+.knowledge-card-wireframe.is-letterpress .kc-wf-ornament span.is-dot { width: 3px; height: 3px; transform: rotate(45deg); background: var(--interactive-accent); }
+.knowledge-card-layout[aria-pressed=true] { border-color: var(--interactive-accent); color: var(--text-accent); box-shadow: inset 0 0 0 1px var(--interactive-accent); }
+.knowledge-card-themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 12px; }
+.knowledge-card-theme { display: flex; justify-content: center; align-items: center; gap: 4px; min-height: 28px; padding: 3px 4px; font-size: 10px; box-shadow: none; border: 1px solid var(--background-modifier-border); }
+.knowledge-card-theme[aria-pressed=true] { border-color: var(--interactive-accent); background: var(--background-modifier-hover); color: var(--text-accent); }
+.knowledge-card-swatch { flex-shrink: 0; width: 9px; height: 9px; border: 1px solid; border-radius: 50%; }
+.knowledge-card-backdrops { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-bottom: 12px; }
+.knowledge-card-backdrops button.knowledge-card-backdrop { width: 22px; height: 22px; min-height: 22px; padding: 0; border-radius: 50%; border: 1.5px solid var(--background-modifier-border); box-shadow: none; flex-shrink: 0; position: relative; }
+.knowledge-card-backdrops button.knowledge-card-backdrop.is-none { background: var(--background-primary); }
+.knowledge-card-backdrops button.knowledge-card-backdrop.is-none::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: linear-gradient(135deg, transparent 45%, var(--text-faint) 46%, var(--text-faint) 54%, transparent 55%); }
+.knowledge-card-backdrops button.knowledge-card-backdrop[aria-pressed=true] { border-color: var(--interactive-accent); box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 3.5px var(--interactive-accent); }
+.knowledge-card-field { display: block; margin: 0 0 10px; }
+.knowledge-card-field select { width: 100%; font-size: 12px; min-height: 28px; }
+.knowledge-card-toggle { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; margin: 8px 0; }
+.knowledge-card-toggle input { margin: 0; }
+.knowledge-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 16px; border-top: 1px solid var(--background-modifier-border); background: var(--background-primary); flex-shrink: 0; }
+.knowledge-card-status { font-size: 11px; color: var(--text-muted); line-height: 1.45; min-height: 26px; display: flex; align-items: center; }
+.knowledge-card-status.is-error { color: var(--text-error); }
+.knowledge-card-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.knowledge-card-actions button { min-height: 30px; }
+.knowledge-card-studio button:focus-visible, .knowledge-card-preview:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+@media (max-width: 680px) {
+    .modal.knowledge-card-modal { width: calc(100vw - 20px); }
+    .knowledge-card-studio { height: 88vh; height: 88dvh; }
+    .knowledge-card-header { padding: 12px 40px 10px 16px; flex-wrap: wrap; gap: 6px; }
+    .knowledge-card-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(140px, 42%) minmax(0, 1fr); }
+    .knowledge-card-stage { padding: 10px 14px 14px; gap: 8px; }
+    .knowledge-card-controls { border-left: 0; border-top: 1px solid var(--background-modifier-border); }
+    .knowledge-card-panel { padding: 12px 14px; }
+    .knowledge-card-layouts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .knowledge-card-layout-thumbnail { height: 46px; }
+    .knowledge-card-layout { font-size: 10px; }
+    .knowledge-card-footer { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 14px; }
+    .knowledge-card-status { min-height: 22px; }
+    .knowledge-card-actions button { flex: 1; min-height: 40px; }
+}
+@media (pointer: coarse) {
+    .knowledge-card-theme, .knowledge-card-field select, .knowledge-card-actions button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .knowledge-card-preview { transition: none; } }

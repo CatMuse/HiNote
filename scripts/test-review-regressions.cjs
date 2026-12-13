@@ -259,6 +259,66 @@ function testHighlightTitleModes() {
     assert.equal(resolveHighlightTitleMode({ kind: 'highlight', isGlobalSearch: false }, undefined, false), 'line');
 }
 
+function testHiddenMasonryKeepsColumns() {
+    class ResizeObserver {
+        observe() {}
+        disconnect() {}
+    }
+    const container = { clientWidth: 900, empty() {} };
+    const columns = [{}, {}, {}];
+    const highlightList = {
+        clientWidth: 900,
+        querySelectorAll: selector => selector === '.highlight-masonry-column' ? columns : []
+    };
+    const { HighlightRenderManager } = load('src/views/highlight/rendering/HighlightRenderManager.ts', {
+        obsidian: {},
+        '../../../types/highlight': { isFileComment: () => false },
+        '../../../components/highlight': {
+            HighlightCard: class {},
+            defaultHighlightCardRegistry: { clearWithin() {} }
+        },
+        '../../selection': {},
+        '../../../../main': {},
+        '../../../i18n': { t: value => value },
+        './FileCommentSection': { renderFileCommentSection() {}, sortFileCommentsByNewest: values => values }
+    }, { ResizeObserver });
+    const manager = new HighlightRenderManager(container, {}, {});
+    assert.equal(manager.getMasonryColumnCount(highlightList), 3);
+    manager.lastMasonryColumnCount = 3;
+    container.clientWidth = 0;
+    highlightList.clientWidth = 0;
+    assert.equal(
+        manager.getMasonryColumnCount(highlightList),
+        3,
+        'A hidden workspace tab must preserve its masonry columns'
+    );
+    manager.clear();
+    highlightList.querySelectorAll = () => [];
+    assert.equal(
+        manager.getMasonryColumnCount(highlightList),
+        3,
+        'Clearing before a hidden refresh must preserve the remembered masonry column count'
+    );
+    manager.destroy();
+    assert.equal(manager.lastMasonryColumnCount, 0, 'Destroying the renderer resets remembered column count');
+}
+
+async function testHiddenInfiniteScrollSkipsPreload() {
+    const { InfiniteScrollManager } = load('src/views/highlight/list/InfiniteScrollManager.ts', {
+        obsidian: { Notice: class {} },
+        '../../../i18n': { t: value => value }
+    }, { window: { setTimeout } });
+    const container = { scrollHeight: 0, clientHeight: 0 };
+    const manager = new InfiniteScrollManager(container);
+    let rendered = 0;
+    await manager.loadUntilScrollable(
+        Array.from({ length: 60 }, (_, index) => ({ id: String(index), text: 'x' })),
+        async () => { rendered++; }
+    );
+    assert.equal(rendered, 0, 'Hidden containers (clientHeight === 0) must not spin-load extra batches');
+    manager.destroy();
+}
+
 async function testAnnotationContext() {
     class TFile { constructor(path) { this.path = path; this.name = path.split('/').pop(); } }
     const file = new TFile('folder/note.md');
@@ -376,6 +436,8 @@ function testSelectionToolbarDocuments() {
     await testFileCommentDraftLifecycle();
     testFileCommentNewestFirst();
     testHighlightTitleModes();
+    testHiddenMasonryKeepsColumns();
+    await testHiddenInfiniteScrollSkipsPreload();
     await testAnnotationContext();
     testCopyHighlightFormatting();
     const manifest = JSON.parse(fs.readFileSync('manifest.json'));

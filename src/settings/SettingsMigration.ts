@@ -1,3 +1,4 @@
+import { normalizeCardPreferences } from '../features/knowledge-card/preferences';
 import { DEFAULT_SETTINGS, PluginSettings } from '../types/settings';
 import type { AISettings } from '../types/ai';
 
@@ -15,6 +16,7 @@ export function normalizeSettings(raw: SettingsData, existingData?: SettingsData
     const settings: PluginSettings = {
         ...defaults,
         ...source,
+        knowledgeCard: normalizeCardPreferences(source.knowledgeCard),
         export: {
             ...defaults.export,
             ...(source.export ?? {})

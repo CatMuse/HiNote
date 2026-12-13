@@ -36,6 +36,7 @@ export class HighlightRenderManager {
     private renderSequence = 0;
     private resizeObserver: ResizeObserver | null = null;
     private resizeTimer: number | null = null;
+    private resizeFrame: number | null = null;
     private lastMasonryColumnCount = 0;
     
     constructor(
@@ -214,6 +215,17 @@ export class HighlightRenderManager {
 
     private getMasonryColumnCount(highlightList: HTMLElement): number {
         const width = highlightList.clientWidth || this.container.clientWidth;
+        // Obsidian collapses inactive tabs to zero width. Treating that as a
+        // real measurement rebuilds the masonry into one column while hidden,
+        // so the next activation visibly flashes before ResizeObserver restores
+        // the actual column count.
+        if (width <= 0) {
+            return Math.max(
+                1,
+                this.lastMasonryColumnCount,
+                this.getMasonryColumns(highlightList).length
+            );
+        }
         return Math.max(
             1,
             Math.floor((width + HighlightRenderManager.MASONRY_GAP) / (HighlightRenderManager.MASONRY_MIN_COLUMN_WIDTH + HighlightRenderManager.MASONRY_GAP))
@@ -244,14 +256,33 @@ export class HighlightRenderManager {
     }
 
     private scheduleMasonryReflow(): void {
-        if (this.resizeTimer !== null) {
-            window.clearTimeout(this.resizeTimer);
+        this.cancelScheduledReflow();
+
+        const highlightList = this.container.querySelector<HTMLElement>('.highlight-list');
+        const width = highlightList?.clientWidth || this.container.clientWidth;
+        if (width > 0 && this.lastMasonryColumnCount <= 1 && typeof window.requestAnimationFrame === 'function') {
+            this.resizeFrame = window.requestAnimationFrame(() => {
+                this.resizeFrame = null;
+                this.reflowMasonryIfColumnCountChanged();
+            });
+            return;
         }
 
         this.resizeTimer = window.setTimeout(() => {
             this.resizeTimer = null;
             this.reflowMasonryIfColumnCountChanged();
         }, 120);
+    }
+
+    private cancelScheduledReflow(): void {
+        if (this.resizeTimer !== null) {
+            window.clearTimeout(this.resizeTimer);
+            this.resizeTimer = null;
+        }
+        if (this.resizeFrame !== null) {
+            window.cancelAnimationFrame(this.resizeFrame);
+            this.resizeFrame = null;
+        }
     }
 
     private reflowMasonryIfColumnCountChanged(): void {
@@ -361,19 +392,16 @@ export class HighlightRenderManager {
      * 清空容器
      */
     clear() {
-        if (this.resizeTimer !== null) {
-            window.clearTimeout(this.resizeTimer);
-            this.resizeTimer = null;
-        }
+        this.cancelScheduledReflow();
         defaultHighlightCardRegistry.clearWithin(this.container);
         this.container.empty();
-        this.lastMasonryColumnCount = 0;
     }
 
     destroy(): void {
         this.resizeObserver?.disconnect();
         this.resizeObserver = null;
         this.clear();
+        this.lastMasonryColumnCount = 0;
     }
     
     /**

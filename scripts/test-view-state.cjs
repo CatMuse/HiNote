@@ -10,6 +10,7 @@ class Element {
     removeClass(...names) { names.forEach(n=>this.classes.delete(n)); }
     toggleClass(n,on) { on ? this.addClass(n) : this.removeClass(n); }
     empty() { this.children=[]; }
+    prepend(child) { this.children=this.children.filter(item=>item!==child); this.children.unshift(child); }
     appendChild(child) { this.children.push(child); return child; }
     createDiv(options={}) { const child=new Element(); if(options.cls) child.addClass(...options.cls.split(' ')); if(options.text) child.text=options.text; if(options.attr) Object.assign(child.attrs,options.attr); this.appendChild(child); return child; }
     createSpan(options) { return this.createDiv(options); }
@@ -64,7 +65,7 @@ function harness(loadFile=async()=>[],loadAll=async()=>[],loadFavorites=async()=
     const flashcard={getFlashcardMarkers:()=>new Set(),updateFlashcardMarkers(){}};
     const controller=new HighlightListController({state,app:{},highlightContainer:container,loadingIndicator:loading,getSearchInput:()=>input,
         getSearchUIManager:()=>ui,getHighlightRenderManager:()=>({clear(){env.clears++;},refreshCardMetadata(){env.patches++;}}),getHighlightFlashcardMarkers:()=>flashcard,getInfiniteScrollManager:()=>env.scroll||null,
-        getGlobalHighlightService:()=>({updateAllHighlights:()=>{env.vaultReads++;return loadAll();}}),
+        getGlobalHighlightService:()=>({loadHighlights:async()=>{env.vaultReads++;const result=await loadAll();return Array.isArray(result)?{highlights:result,failedFiles:[]}:result;}}),
         getHighlightDataService:()=>({loadFavoriteHighlights:loadFavorites,loadFileHighlights:f=>{env.reads++;return loadFile(f);}}),
         getCanvasProcessor:()=>({processCanvasFile:loadFile}),getSelectionManager:()=>({clearSelection(){env.selectionsCleared++;}})});
     controller.renderHighlights=rows=>{env.rendered=rows;env.surface='highlights';};
@@ -434,4 +435,25 @@ async function favoritesNavigation() {
     assert.equal(racing.rendered[0].text, 'file');
     console.log('Favorites navigation: dedicated scope, filtered/empty states, session restore and late response isolation passed.');
 }
-(async()=>{await toolbarFileComment();await paginationRerender();await favoriteButtons();await favoritesNavigation();await races();await fileListKeyboardNavigation();await queries();await layoutAndLifetime();await debounceAndLicense();await commentSources();await drafts();await metadataRefresh();})().catch(error=>{console.error(error);process.exitCode=1;});
+async function partialLoadWarnings() {
+    let broken=true;
+    const env=harness(async()=>[row('single file')],async()=>({highlights:[row('healthy file')],failedFiles:broken?['broken.md']:[]}));
+    await env.files.navigate({kind:'all'});
+    assert.equal(env.rendered[0].text,'healthy file');assert.equal(env.state.loading,'ready');
+    const warning=()=>env.container.children.find(child=>child.classes.has('highlight-load-warning'));
+    assert.ok(warning());assert.equal(warning().attrs.title,'broken.md');assert.equal(warning().attrs.role,'status');
+    env.input.value='healthy';await env.controller.handleSearch('healthy');assert.ok(warning(),'Filtering cached partial results keeps the warning');
+    broken=false;await env.controller.updateAllHighlights();assert.equal(warning(),undefined,'A successful retry removes the warning');
+    env.input.value='';await env.files.navigate(ViewState.filePage(A));assert.equal(env.rendered[0].text,'single file');assert.equal(warning(),undefined);
+    const failed=harness(async()=>[],async()=>({highlights:[],failedFiles:['bad.md']}));
+    await failed.files.navigate({kind:'all'});
+    assert.equal(failed.container.children.length,1,'All failures show a warning rather than claiming the vault has no highlights');
+    assert.ok(failed.container.children[0].classes.has('highlight-load-warning'));
+    const gate=deferred();const racing=harness(async()=>[row('single file')],()=>gate.promise);
+    const old=racing.files.navigate({kind:'all'});await Promise.resolve();
+    await racing.files.navigate(ViewState.filePage(A));gate.resolve({highlights:[],failedFiles:['late.md']});await old;
+    assert.equal(racing.rendered[0].text,'single file');
+    assert.equal(racing.container.children.some(child=>child.classes.has('highlight-load-warning')),false);
+    console.log('Partial-load UI: healthy results, warning persistence, recovery, all-failed and stale requests passed.');
+}
+(async()=>{await partialLoadWarnings();await toolbarFileComment();await paginationRerender();await favoriteButtons();await favoritesNavigation();await races();await fileListKeyboardNavigation();await queries();await layoutAndLifetime();await debounceAndLicense();await commentSources();await drafts();await metadataRefresh();})().catch(error=>{console.error(error);process.exitCode=1;});

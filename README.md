@@ -71,6 +71,10 @@ The note comment feature allows you to add your thoughts to the entire document 
 
 Export your highlighted text and comments to create beautifully designed knowledge cards for easy sharing.
 
+Select **Export as image** from a highlight card's menu to open the knowledge card studio. Choose highlight only, thoughts only, or both; select individual comments and edit a detached copy of the text without changing the note. Four compositions—Reading journal, Side by side, Quote poster and Notebook—can be combined with six palettes. Three text sizes and auto-height, square or portrait (3:4) canvases are available. The Design and Content tabs scroll independently from the image; use Fit for the complete card or Read for a larger preview. Source and export date are optional.
+
+The preview is the actual 2× PNG used by **Copy image** and **Save image**. Cards are generated locally with system fonts; text is drawn as plain text, including any Markdown notation. Only appearance preferences are remembered when the studio closes. Card content, edited source labels, comment selections and generated images are not saved in settings or uploaded. If copying is unavailable, use **Save image**. Fixed canvases that cannot fit the text show an error instead of cropping it; switch to auto height or reduce the content. Extremely long cards have a size limit to protect memory.
+
 ![Export as image](./doc/export-image.jpg)
 
 ---

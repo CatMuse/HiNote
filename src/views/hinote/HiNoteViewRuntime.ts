@@ -48,7 +48,13 @@ export class HiNoteViewRuntime {
         );
         this.licenseManager = new LicenseManager(plugin);
         this.eventCoordinator = new EventCoordinator(plugin.app, component, services.eventManager);
-        this.exportManager = new ExportManager(plugin.app, this.exportService);
+        this.exportManager = new ExportManager(plugin.app, this.exportService, {
+            read: () => plugin.settings.knowledgeCard,
+            save: async preferences => {
+                plugin.settings.knowledgeCard = preferences;
+                await plugin.saveSettings();
+            }
+        });
         this.flashcardMarkers = new HighlightFlashcardMarkers(plugin);
     }
 
@@ -135,6 +141,7 @@ export class HiNoteViewRuntime {
         this.options.state.dispose();
         if (this.setup) this.destroySetup(this.setup);
         this.setup = null;
+        this.exportManager.destroy();
         this.flashcardMarkers.destroy();
         this.deviceManager.destroy();
     }

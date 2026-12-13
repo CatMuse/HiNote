@@ -32,6 +32,7 @@ interface HighlightListControllerOptions {
 export class HighlightListController {
     private loadedScope: string | null = null;
     private renderedQuery: string | null = null;
+    private failedFiles: string[] = [];
     constructor(private options: HighlightListControllerOptions) {}
 
     cancelPending(preserveRendered = false): void {
@@ -90,7 +91,7 @@ export class HighlightListController {
         const scope = page.kind === 'favorites' ? 'favorites' : page.kind === 'all' ? 'vault' : 'file' in page ? `${page.kind}:${page.file.path}` : page.kind;
         const token = state.beginRequest();
         const current = () => state.isCurrent(token);
-        const canPatch = preserveCards && render && this.loadedScope === scope && this.renderedQuery === query.raw;
+        const canPatch = preserveCards && render && !this.failedFiles.length && this.loadedScope === scope && this.renderedQuery === query.raw;
         if (!canPatch) {
             this.options.getInfiniteScrollManager()?.reset();
             this.options.beforeReplace?.();
@@ -99,12 +100,15 @@ export class HighlightListController {
         }
         try {
             let rows: HighlightInfo[] = [];
-            if (reuse && this.loadedScope === scope) { rows = state.highlights; }
+            let failedFiles: string[] = [];
+            if (reuse && this.loadedScope === scope) { rows = state.highlights; failedFiles = this.failedFiles; }
             else if (page.kind === 'favorites') {
                 rows = await this.options.getHighlightDataService()?.loadFavoriteHighlights() || [];
             } else if (page.kind === 'all') {
                 // Load the underlying scope; filters never replace the selected page.
-                rows = await this.options.getGlobalHighlightService()?.updateAllHighlights() || [];
+                const result = await this.options.getGlobalHighlightService()?.loadHighlights();
+                rows = result?.highlights || [];
+                failedFiles = result?.failedFiles || [];
             } else if ('file' in page) {
                 if (page.kind === 'canvas') {
                     rows = await this.options.getCanvasProcessor()?.processCanvasFile(page.file) || [];
@@ -114,9 +118,10 @@ export class HighlightListController {
             }
             if (!current()) return;
             this.loadedScope = scope;
+            this.failedFiles = failedFiles;
             const next = rows.map(row => ({ ...row,
                 isGlobalSearch: page.kind === 'all' || page.kind === 'favorites' || !!row.isFromCanvas }));
-            if (canPatch && refreshHighlightMetadata(state.highlights, next)) {
+            if (canPatch && !failedFiles.length && refreshHighlightMetadata(state.highlights, next)) {
                 this.options.getHighlightRenderManager()?.refreshCardMetadata();
                 const filtered = this.getVisibleRows();
                 const scroll = this.options.getInfiniteScrollManager();
@@ -141,7 +146,10 @@ export class HighlightListController {
             const filtered = this.getVisibleRows();
             if (render) {
                 await this.renderPaginated(filtered, current);
-                if (current()) this.renderedQuery = query.raw;
+                if (current()) {
+                    this.renderedQuery = query.raw;
+                    if (failedFiles.length) this.showPartialLoadWarning(failedFiles);
+                }
             }
             state.finishRequest(token);
         } catch (error) {
@@ -164,6 +172,14 @@ export class HighlightListController {
         // lets that observer append page one again, producing duplicate cards.
         await this.refreshView(true, true);
     }
+    private showPartialLoadWarning(failedFiles: string[]): void {
+        const warning = this.options.highlightContainer.createDiv({
+            cls: 'highlight-load-warning',
+            text: t('Highlights from {count} files could not be loaded. Refresh to retry.', { count: failedFiles.length }),
+            attr: { role: 'status', title: failedFiles.join('\n') }
+        });
+        this.options.highlightContainer.prepend(warning);
+    }
     private getVisibleRows(): HighlightInfo[] {
         const { state } = this.options;
         const filtered = this.options.getSearchUIManager()?.filterHighlightsByTerm(state.search.term) || state.highlights;
@@ -185,6 +201,13 @@ export class HighlightListController {
         return (left.id || '').localeCompare(right.id || '');
     }
     private async renderPaginated(rows: HighlightInfo[], current: () => boolean): Promise<void> {
+        if (!rows.length && this.failedFiles.length) {
+            if (current()) {
+                this.options.getHighlightRenderManager()?.clear();
+                this.options.highlightContainer.empty();
+            }
+            return;
+        }
         if (!rows.length && this.options.state.page.kind === 'favorites') {
             if (current()) {
                 this.options.getHighlightRenderManager()?.clear();

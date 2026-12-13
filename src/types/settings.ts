@@ -1,3 +1,4 @@
+import type { CardPreferences } from '../features/knowledge-card/preferences';
 import type { AISettings } from './ai';
 import type { HighlightInfo, HighlightSettings } from './highlight';
 
@@ -8,6 +9,7 @@ export interface FlashcardLicense {
 }
 
 export interface PluginSettings extends HighlightSettings {
+    knowledgeCard?: CardPreferences;
     ai: AISettings;
     comments?: Record<string, Record<string, HighlightInfo>>;
     'flashcard-license'?: FlashcardLicense;
