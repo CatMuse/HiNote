@@ -3,7 +3,8 @@ import { t } from '../../i18n';
 import type { CardDraft, CardMode } from './model';
 import type { CardPreferences } from './preferences';
 import { CARD_BACKDROP_GRADIENTS, CARD_PALETTES } from './themes';
-import { CARD_SANS_FONT, CARD_SERIF_FONT } from './layout';
+import { CARD_MONO_FONT, CARD_SANS_FONT, CARD_SERIF_FONT } from './layout';
+import { renderMarkdownToElement } from './markdown';
 export interface LivePreviewOptions {
     owner: Component;
     draft: CardDraft;
@@ -43,6 +44,7 @@ export function renderLiveCardPreview(container: HTMLElement, options: LivePrevi
         '--kc-surface': palette.surface,
         '--kc-serif': CARD_SERIF_FONT,
         '--kc-sans': CARD_SANS_FONT,
+        '--kc-mono': CARD_MONO_FONT,
         '--kc-quote-fs': String(quoteFontSize),
         '--kc-quote-lh': String(quoteLineHeight),
         '--kc-note-fs': String(noteFontSize),
@@ -65,16 +67,46 @@ export function renderLiveCardPreview(container: HTMLElement, options: LivePrevi
     };
     const syncAll = () => { textareas.forEach(syncTextarea); };
     const createArea = (parent: HTMLElement, cls: string, value: string, onValue: (next: string) => void) => {
+        const display = parent.createDiv({
+            cls: `knowledge-card-live-display ${cls}`,
+            attr: { dir: 'auto', tabindex: '0', role: 'textbox' }
+        });
+        renderMarkdownToElement(display, value);
         const field = parent.createEl('textarea', {
-            cls: `knowledge-card-live-input ${cls}`,
+            cls: `knowledge-card-live-input ${cls} is-hidden`,
             attr: { rows: '1', maxlength: '16000', dir: 'auto', spellcheck: 'false' }
         });
         field.value = value;
         textareas.push(field);
+        const startEditing = () => {
+            display.addClass('is-hidden');
+            field.removeClass('is-hidden');
+            syncTextarea(field);
+            field.focus();
+        };
+        const stopEditing = () => {
+            renderMarkdownToElement(display, field.value);
+            field.addClass('is-hidden');
+            display.removeClass('is-hidden');
+        };
+        owner.registerDomEvent(display, 'click', startEditing);
+        owner.registerDomEvent(display, 'keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                startEditing();
+            }
+        });
         owner.registerDomEvent(field, 'input', () => {
             onValue(field.value);
             syncTextarea(field);
             onInput();
+        });
+        owner.registerDomEvent(field, 'blur', stopEditing);
+        owner.registerDomEvent(field, 'keydown', event => {
+            if (event.key === 'Escape') {
+                event.stopPropagation();
+                field.blur();
+            }
         });
         return field;
     };

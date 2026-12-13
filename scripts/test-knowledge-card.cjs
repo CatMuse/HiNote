@@ -100,6 +100,11 @@ async function main() {
     assert.equal(normalizeCardPreferences({backdrop:'invalid'}).backdrop,'none');
     const framed=await renderKnowledgeCard(doc,content,{...prefs,backdrop:'aurora'});
     assert.equal(framed.width,1424,'Gradient backdrop adds symmetric 36px logical frame at 2x');
+    const mdCard=await renderKnowledgeCard(doc,{...content,quote:'**它是一个动态的系统**。**它的力量不是来自于深层次的 "知识 "储备**',notes:['- **加粗** *斜体* `code` ==高亮== ~~删除~~ [[Note|别名]] [链接](https://example.com)']},prefs);
+    const mdText=mdCard.canvas.drawn.map(row=>row.text).join('');
+    assert.ok(!mdText.includes('**')&&!mdText.includes('[[')&&!mdText.includes('https://'),'Markdown markers are rendered instead of drawn raw');
+    assert.ok(mdText.includes('它是一个动态的系统')&&mdText.includes('别名')&&mdText.includes('链接')&&mdText.includes('• '),'Markdown display text and bullets survive rendering');
+    assert.ok(mdCard.canvas.drawn.some(row=>row.text.includes('它是一个动态的系统')&&row.font.startsWith('700 ')),'Bold markdown renders with 700 font weight');
     const excerptNotesOnly=composeCard(measure,{...content,quote:''},{...prefs,layout:'excerpt',showSource:false,showDate:false});
     assert.ok(excerptNotesOnly.rules.some(rule=>rule.ink==='surface'&&rule.radius===16)&&!excerptNotesOnly.rules.some(rule=>rule.radius===11),'Modern card omits header when source and date are hidden while keeping inset bento notes panel');
     const square=await renderKnowledgeCard(doc,content,{...prefs,format:'square'});assert.equal(square.height,1280);

@@ -1,15 +1,27 @@
 import type { CardContent } from './model';
 import type { CardPreferences } from './preferences';
 import { wrapCardText } from './text';
+import { wrapMarkdownText, type MarkdownRun } from './markdown';
 export const CARD_WIDTH = 640;
 export const CARD_SERIF_FONT = 'Georgia, "Songti SC", "Noto Serif CJK SC", serif';
 export const CARD_SANS_FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
+export const CARD_MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 const SERIF = CARD_SERIF_FONT;
 const SANS = CARD_SANS_FONT;
 export type Ink = 'ink' | 'secondary' | 'accent';
+export interface CardTextStyle { size: number; weight: number; family: string; }
+export function formatRunFont(base: CardTextStyle, run: MarkdownRun): string {
+    const italic = run.italic && !run.code ? 'italic ' : '';
+    const weight = run.bold ? 700 : base.weight;
+    const size = run.code ? Math.round(base.size * 0.88) : base.size;
+    const family = run.code ? CARD_MONO_FONT : base.family;
+    return `${italic}${weight} ${size}px ${family}`;
+}
 export interface CardText {
     lines: string[]; x: number; y: number; width: number;
     font: string; lineHeight: number; ink: Ink; centered?: boolean; align?: 'left' | 'center' | 'right'; alpha?: number;
+    styledLines?: MarkdownRun[][];
+    baseStyle?: CardTextStyle;
 }
 export interface CardRule {
     x: number; y: number; width: number; height: number;
@@ -35,6 +47,16 @@ export function composeCard(ctx: CanvasRenderingContext2D, content: CardContent,
         const lines = wrapCardText(value, width, value => ctx.measureText(value).width);
         text.push({ lines, x, y, width, font, lineHeight, ink, centered });
         return y + lines.length * lineHeight;
+    };
+    const addRich = (value: string, x: number, y: number, width: number, baseStyle: CardTextStyle, lineHeight: number, ink: Ink = 'ink', centered = false): number => {
+        const font = `${baseStyle.weight} ${baseStyle.size}px ${baseStyle.family}`;
+        const styledLines = wrapMarkdownText(value, width, (segment, run) => {
+            ctx.font = formatRunFont(baseStyle, run);
+            return ctx.measureText(segment).width;
+        });
+        const lines = styledLines.map(line => line.map(run => run.text).join(''));
+        text.push({ lines, styledLines, baseStyle, x, y, width, font, lineHeight, ink, centered });
+        return y + styledLines.length * lineHeight;
     };
     const label = (value: string, x: number, y: number, width: number, ink: Ink = 'accent') =>
         value ? add(value, x, y, width, `600 18px ${SANS}`, 26, ink) : y;
@@ -73,7 +95,7 @@ export function composeCard(ctx: CanvasRenderingContext2D, content: CardContent,
         }
         if (content.quote) {
             const fontSize = size + 1, lineHeight = fontSize * 1.68;
-            y = add(content.quote, inset, y, width, `500 ${fontSize}px ${SANS}`, lineHeight, 'ink');
+            y = addRich(content.quote, inset, y, width, { size: fontSize, weight: 500, family: SANS }, lineHeight, 'ink');
             if (notes.length) {
                 rules.push({ x: inset, y: y + 20, width: 40, height: 2.5, ink: 'accent', radius: 1.25, fadeRight: true });
                 y += 44;
@@ -94,7 +116,7 @@ export function composeCard(ctx: CanvasRenderingContext2D, content: CardContent,
                     innerY += 20;
                 }
                 const fontSize = content.quote ? size - 4 : size - 1, lineHeight = fontSize * 1.74;
-                innerY = add(note, inset + boxPadX, innerY, innerWidth, `400 ${fontSize}px ${SANS}`, lineHeight, 'secondary');
+                innerY = addRich(note, inset + boxPadX, innerY, innerWidth, { size: fontSize, weight: 400, family: SANS }, lineHeight, 'secondary');
             });
             const boxHeight = innerY - boxTop + boxPadY;
             rules.unshift({ x: inset, y: boxTop, width, height: boxHeight, ink: 'surface', radius: 16, stroke: 'rule', strokeAlpha: 0.85 });
@@ -108,7 +130,7 @@ export function composeCard(ctx: CanvasRenderingContext2D, content: CardContent,
         if (content.quote) {
             y = label(content.quoteLabel, inset, y, width) + 16;
             const fontSize = size + 1, lineHeight = fontSize * 1.72;
-            y = add(content.quote, inset, y, width, `500 ${fontSize}px ${SERIF}`, lineHeight);
+            y = addRich(content.quote, inset, y, width, { size: fontSize, weight: 500, family: SERIF }, lineHeight);
         }
         if (notes.length) {
             if (content.quote) {
@@ -122,7 +144,7 @@ export function composeCard(ctx: CanvasRenderingContext2D, content: CardContent,
             notes.forEach((note, index) => {
                 if (index) y += 20;
                 const fontSize = content.quote ? size - 4 : size, lineHeight = fontSize * 1.8;
-                y = add(note, inset, y, width, `400 ${fontSize}px ${SANS}`, lineHeight, 'secondary');
+                y = addRich(note, inset, y, width, { size: fontSize, weight: 400, family: SANS }, lineHeight, 'secondary');
             });
         }
         bottom = y + 26;
@@ -131,7 +153,7 @@ export function composeCard(ctx: CanvasRenderingContext2D, content: CardContent,
         const width = 528, quoteHeight = Math.ceil(size * 1.65 / 8) * 8;
         let y = 42;
         const ruledText = (value: string, top: number, fontSize: number, lineHeight: number, ink: Ink) => {
-            const end = add(value, inset, top, width, `400 ${fontSize}px ${SANS}`, lineHeight, ink);
+            const end = addRich(value, inset, top, width, { size: fontSize, weight: 400, family: SANS }, lineHeight, ink);
             for (let line = top; line < end; line += lineHeight) {
                 rules.push({ x: inset - 8, y: line + lineHeight - 7, width: width + 8, height: .6, ink: 'rule' });
             }
@@ -159,7 +181,7 @@ export function composeCard(ctx: CanvasRenderingContext2D, content: CardContent,
         if (content.quote) {
             y = label(content.quoteLabel, inset, y, 536) + 18;
             const fontSize = size + 1, lineHeight = fontSize * 1.7;
-            y = add(content.quote, inset, y, 536, `500 ${fontSize}px ${SERIF}`, lineHeight);
+            y = addRich(content.quote, inset, y, 536, { size: fontSize, weight: 500, family: SERIF }, lineHeight);
         }
         if (notes.length) {
             if (content.quote) {
@@ -170,7 +192,7 @@ export function composeCard(ctx: CanvasRenderingContext2D, content: CardContent,
             notes.forEach((note, index) => {
                 if (index) y += 22;
                 const fontSize = content.quote ? size - 5 : size, lineHeight = fontSize * 1.75;
-                y = add(note, inset, y, 536, `400 ${fontSize}px ${SANS}`, lineHeight, 'secondary');
+                y = addRich(note, inset, y, 536, { size: fontSize, weight: 400, family: SANS }, lineHeight, 'secondary');
             });
         }
         bottom = y;

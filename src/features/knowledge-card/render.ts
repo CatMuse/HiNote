@@ -2,7 +2,7 @@ import type { CardContent } from './model';
 import type { CardPreferences } from './preferences';
 import { CARD_BACKDROP_GRADIENTS, CARD_PALETTES } from './themes';
 import { cleanCardText } from './text';
-import { composeCard, CARD_WIDTH, CARD_FOOTER_FONT, type CardText } from './layout';
+import { composeCard, formatRunFont, CARD_WIDTH, CARD_FOOTER_FONT, type CardText } from './layout';
 export class CardRenderError extends Error {
     constructor(public reason: 'empty' | 'long' | 'fit' | 'canvas') { super(reason); }
 }
@@ -150,8 +150,64 @@ export function drawKnowledgeCard(doc: Document, content: CardContent, preferenc
             ctx.direction = rtl ? 'rtl' : 'ltr';
             const align = block.align ?? (block.centered ? 'center' : rtl ? 'right' : 'left');
             ctx.textAlign = align;
-            const drawX = align === 'center' ? block.x + block.width / 2 : align === 'right' ? block.x + block.width : block.x;
-            block.lines.forEach((line, index) => ctx.fillText(line, drawX, block.y + index * block.lineHeight));
+            if (block.styledLines && block.baseStyle && !rtl) {
+                const base = block.baseStyle;
+                ctx.textAlign = 'left';
+                block.styledLines.forEach((runs, lineIndex) => {
+                    const lineY = block.y + lineIndex * block.lineHeight;
+                    const measured = runs.map(run => {
+                        const font = formatRunFont(base, run);
+                        ctx.font = font;
+                        const textWidth = ctx.measureText(run.text).width;
+                        const padX = run.code ? 4 : 0;
+                        return { run, font, textWidth, padX, totalWidth: textWidth + padX * 2 };
+                    });
+                    const lineWidth = measured.reduce((sum, item) => sum + item.totalWidth, 0);
+                    let cursorX = align === 'center'
+                        ? block.x + (block.width - lineWidth) / 2
+                        : align === 'right'
+                            ? block.x + block.width - lineWidth
+                            : block.x;
+                    for (const item of measured) {
+                        const { run, font, textWidth, padX, totalWidth } = item;
+                        if (run.mark) {
+                            ctx.save?.();
+                            ctx.globalAlpha = 0.18;
+                            ctx.fillStyle = palette.accent;
+                            if (typeof ctx.roundRect === 'function') {
+                                ctx.beginPath(); ctx.roundRect(cursorX - 1, lineY - 1, totalWidth + 2, base.size * 1.28, 4); ctx.fill();
+                            } else {
+                                ctx.fillRect(cursorX - 1, lineY - 1, totalWidth + 2, base.size * 1.28);
+                            }
+                            ctx.restore?.();
+                        }
+                        if (run.code) {
+                            ctx.save?.();
+                            ctx.fillStyle = palette.surface;
+                            if (typeof ctx.roundRect === 'function') {
+                                ctx.beginPath(); ctx.roundRect(cursorX, lineY, totalWidth, base.size * 1.22, 5); ctx.fill();
+                            } else {
+                                ctx.fillRect(cursorX, lineY, totalWidth, base.size * 1.22);
+                            }
+                            ctx.restore?.();
+                        }
+                        ctx.font = font;
+                        ctx.fillStyle = palette[block.ink];
+                        ctx.fillText(run.text, cursorX + padX, lineY + (run.code ? Math.round(base.size * 0.08) : 0));
+                        if (run.strike) {
+                            ctx.save?.();
+                            ctx.fillStyle = palette[block.ink];
+                            ctx.globalAlpha = 0.65;
+                            ctx.fillRect(cursorX + padX, lineY + Math.round(base.size * 0.56), textWidth, 1.5);
+                            ctx.restore?.();
+                        }
+                        cursorX += totalWidth;
+                    }
+                });
+            } else {
+                const drawX = align === 'center' ? block.x + block.width / 2 : align === 'right' ? block.x + block.width : block.x;
+                block.lines.forEach((line, index) => ctx.fillText(line, drawX, block.y + index * block.lineHeight));
+            }
             ctx.restore?.();
         };
         plan.text.forEach(block => draw(block));
