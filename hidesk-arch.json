@@ -1,0 +1,351 @@
+{
+  "version": 1,
+  "layers": [
+    {
+      "id": "views",
+      "name": "视图与插件入口",
+      "nameEn": "Views & Plugin Entry",
+      "modules": [
+        {
+          "id": "plugin-bootstrap",
+          "name": "插件入口、窗口与命令编排",
+          "nameEn": "Plugin Bootstrap & Window Manager",
+          "desc": "main.ts 生命周期、命令与双视图注册、侧栏/主窗口会话迁移与 InitializationManager 延迟装配",
+          "descEn": "main.ts lifecycle, commands & view registration, sidebar/main session transfer & lazy init",
+          "paths": [
+            "main.ts",
+            "src/plugin/",
+            "src/commands/",
+            "src/services/InitializationManager.ts"
+          ],
+          "deps": [
+            "view-hinote",
+            "view-hicard",
+            "view-settings",
+            "editor-toolbar",
+            "service-highlight",
+            "flashcard-engine",
+            "data-repository"
+          ],
+          "adrKeywords": ["HiNoteView", "HiCard", "Keychain"]
+        },
+        {
+          "id": "view-hinote",
+          "name": "HiNote 主视图与导航",
+          "nameEn": "HiNote Main View & Navigation",
+          "desc": "侧栏/主窗口双模视图、独立 ViewState、请求版本隔离、FileListController 导航与窄窗格布局",
+          "descEn": "Dual sidebar/main view, isolated ViewState, request-version guard, FileListController & layout",
+          "paths": [
+            "src/views/hinote/",
+            "src/views/managers/",
+            "src/views/layout/"
+          ],
+          "deps": [
+            "view-highlight-panel",
+            "ui-highlight-cards",
+            "service-highlight",
+            "service-search-export",
+            "core-runtime"
+          ],
+          "adrKeywords": ["HiNoteView", "ViewState", "FileListController", "HighlightView"]
+        },
+        {
+          "id": "view-highlight-panel",
+          "name": "高亮渲染、评论与批量编排",
+          "nameEn": "Highlight Rendering, Comments & Batch",
+          "desc": "瀑布流/无限滚动渲染、草稿内存隔离、文件评论、Canvas 高亮处理、框选与六色批量改色",
+          "descEn": "Masonry/infinite-scroll rendering, comment drafts, Canvas highlights, marquee selection & batch recolor",
+          "paths": [
+            "src/views/highlight/",
+            "src/views/selection/"
+          ],
+          "deps": [
+            "ui-highlight-cards",
+            "feature-knowledge-card",
+            "service-highlight",
+            "service-comment-ai",
+            "service-search-export",
+            "flashcard-engine"
+          ],
+          "adrKeywords": ["HighlightView", "六色高亮", "HiNoteView", "ViewState"]
+        },
+        {
+          "id": "view-hicard",
+          "name": "HiCard 独立闪卡工作区",
+          "nameEn": "HiCard Study Workspace",
+          "desc": "独立 ItemView 闪卡工作台，含今日复习、学习分组、卡片管理、统计分析与学习设置页",
+          "descEn": "Dedicated HiCard workspace with Today, Study Groups, Card Management, Analytics & Settings pages",
+          "paths": [
+            "src/views/hicard/",
+            "src/flashcard/components/"
+          ],
+          "deps": ["flashcard-engine", "service-highlight", "core-runtime"],
+          "adrKeywords": ["HiCard", "FSRSManager", "FSRS-6"]
+        },
+        {
+          "id": "view-settings",
+          "name": "插件设置与密钥配置",
+          "nameEn": "Plugin Settings & Secret Config",
+          "desc": "常规/划词工具栏即时开关、多服务商 Obsidian Keychain 密钥绑定、Prompt 模板与自定义提取正则",
+          "descEn": "General/selection-toolbar toggle, AI Keychain secret setup, prompt templates & custom regex rules",
+          "paths": [
+            "src/settings/",
+            "src/flashcard/settings/"
+          ],
+          "deps": ["service-comment-ai", "flashcard-engine", "core-runtime"],
+          "adrKeywords": ["Keychain", "AI", "划词工具栏", "HiCard"]
+        }
+      ]
+    },
+    {
+      "id": "editor-ui",
+      "name": "编辑器交互与界面套件",
+      "nameEn": "Editor & UI Components",
+      "modules": [
+        {
+          "id": "editor-toolbar",
+          "name": "编辑器装饰与划词工具栏",
+          "nameEn": "Editor Decorations & Selection Toolbar",
+          "desc": "CodeMirror 6 高亮装饰器、阅读模式气泡、跳转闪烁定位与六色划词工具栏（支持即时开关）",
+          "descEn": "CodeMirror 6 highlight decorations, preview bubbles, navigation flash & 6-color selection toolbar",
+          "paths": [
+            "src/editor/"
+          ],
+          "deps": ["ui-highlight-cards", "service-highlight", "service-comment-ai", "data-repository"],
+          "adrKeywords": ["划词工具栏", "六色高亮", "HighlightView"]
+        },
+        {
+          "id": "ui-highlight-cards",
+          "name": "高亮卡片与内联评论组件",
+          "nameEn": "Highlight Card & Comment Components",
+          "desc": "按容器隔离的卡片注册表、六色色条调色、拖拽预览、悬浮评论输入框与内联 AI 评论生成按钮",
+          "descEn": "Container-scoped card registry, 6-color palette, drag preview, floating comment editor & AI button",
+          "paths": [
+            "src/components/",
+            "styles.css"
+          ],
+          "deps": ["service-highlight", "service-comment-ai", "service-search-export", "core-runtime"],
+          "adrKeywords": ["HighlightView", "六色高亮", "AI"]
+        },
+        {
+          "id": "feature-knowledge-card",
+          "name": "Knowledge Card Studio 导出工坊",
+          "nameEn": "Knowledge Card Studio",
+          "desc": "杂志/活版/现代布局、莫兰迪渐变背景、实时编辑预览与行内 Markdown 高清 PNG 图片渲染",
+          "descEn": "Magazine/letterpress/modern layouts, Morandi gradients, live editing & inline Markdown PNG export",
+          "paths": [
+            "src/features/knowledge-card/"
+          ],
+          "deps": ["core-runtime"],
+          "adrKeywords": ["Knowledge Card", "PNG", "HighlightView"]
+        }
+      ]
+    },
+    {
+      "id": "services",
+      "name": "领域服务与引擎",
+      "nameEn": "Domain Services & Engines",
+      "modules": [
+        {
+          "id": "service-highlight",
+          "name": "高亮提取、匹配与业务编排",
+          "nameEn": "Highlight Extraction, Matching & Manager",
+          "desc": "高亮门面、全库索引监听、六色改色与 Default/Yellow 分离、写队列持久化及 Canvas/定位服务",
+          "descEn": "Highlight facade, vault indexer, 6-color Default/Yellow recolor, write-queued mutations & location",
+          "paths": [
+            "src/services/HighlightService.ts",
+            "src/services/HighlightManager.ts",
+            "src/services/highlight/",
+            "src/services/CanvasService.ts",
+            "src/services/LocationService.ts",
+            "src/services/location/",
+            "src/services/BlockIdService.ts",
+            "src/services/ExcludePatternMatcher.ts"
+          ],
+          "deps": ["data-repository", "core-runtime"],
+          "adrKeywords": ["ScannedHighlight", "HighlightRecord", "HighlightView", "六色高亮"]
+        },
+        {
+          "id": "service-comment-ai",
+          "name": "评论业务与多协议 AI 引擎",
+          "nameEn": "Comment Service & Multi-Protocol AI Engine",
+          "desc": "评论 CRUD 与源路径校验、上下文解析，以及基于 Obsidian Keychain 的 OpenAI/Anthropic/Gemini/Ollama 适配器",
+          "descEn": "Comment CRUD, annotation context resolver & Keychain-backed OpenAI/Anthropic/Gemini/Ollama adapters",
+          "paths": [
+            "src/services/comment/",
+            "src/services/annotation/",
+            "src/services/ai/"
+          ],
+          "deps": ["service-highlight", "core-runtime"],
+          "adrKeywords": ["AI", "Keychain", "HighlightRecord"]
+        },
+        {
+          "id": "service-search-export",
+          "name": "全文搜索与 Markdown 导出",
+          "nameEn": "Search & Markdown Export",
+          "desc": "支持 all:/path:/comment:/hicard: 语法的高亮查询检索与模板化 Markdown 笔记导出",
+          "descEn": "Scoped highlight search (all:/path:/comment:/hicard:) and templated Markdown note export",
+          "paths": [
+            "src/services/search/",
+            "src/services/ExportService.ts",
+            "src/services/export/"
+          ],
+          "deps": ["service-highlight", "data-repository", "core-runtime"],
+          "adrKeywords": ["ScannedHighlight", "HighlightView", "ViewState"]
+        },
+        {
+          "id": "flashcard-engine",
+          "name": "HiCard 闪卡与 FSRS-6 调度引擎",
+          "nameEn": "HiCard & FSRS-6 Scheduling Engine",
+          "desc": "以 FSRSManager 为唯一对外门面，封装 ts-fsrs 5.4.2 (FSRS-6) 调度、事务写盘、分组统计与来源同步",
+          "descEn": "FSRSManager facade wrapping ts-fsrs 5.4.2 (FSRS-6) scheduling, transactional reviews & source sync",
+          "paths": [
+            "src/flashcard/index.ts",
+            "src/flashcard/services/",
+            "src/flashcard/types/",
+            "src/flashcard/README.md"
+          ],
+          "deps": ["data-storage", "core-runtime"],
+          "adrKeywords": ["HiCard", "FSRSManager", "FSRS-6", "HighlightRecord"]
+        }
+      ]
+    },
+    {
+      "id": "data-core",
+      "name": "数据仓储、存储与核心底座",
+      "nameEn": "Data Storage & Core Runtime",
+      "modules": [
+        {
+          "id": "data-repository",
+          "name": "高亮仓储与定位补丁",
+          "nameEn": "Highlight Repository & Anchor Patch",
+          "desc": "高亮记录内存缓存、路径版本隔离写队列、单文件读取异常隔离与定位字段补丁回写",
+          "descEn": "In-memory highlight cache, path-versioned write queue, isolated load errors & anchor field patches",
+          "paths": [
+            "src/repositories/"
+          ],
+          "deps": ["data-storage", "core-runtime"],
+          "adrKeywords": ["HighlightRecord", "ScannedHighlight"]
+        },
+        {
+          "id": "data-storage",
+          "name": "本地 .hinote 存储与安全队列",
+          "nameEn": "Local .hinote Storage & Write Queue",
+          "desc": ".hinote v2.0 编解码、文件映射表、.bak 写入备份、数据完整性校验与全局串行 StorageQueue",
+          "descEn": ".hinote v2.0 codec, file-mapping store, .bak write backups, integrity validation & serial StorageQueue",
+          "paths": [
+            "src/storage/"
+          ],
+          "deps": ["core-runtime"],
+          "adrKeywords": ["HighlightRecord", "HiCard"]
+        },
+        {
+          "id": "core-runtime",
+          "name": "三层数据模型、事件总线与基础底座",
+          "nameEn": "3-Tier Models, Event Bus & Core Runtime",
+          "desc": "ScannedHighlight / HighlightRecord / HighlightView 模型转换、UUID 生成、EventManager、授权与中英 i18n",
+          "descEn": "ScannedHighlight/HighlightRecord/HighlightView projections, UUIDs, EventManager, licensing & i18n",
+          "paths": [
+            "src/models/",
+            "src/types/",
+            "src/i18n/",
+            "src/utils/",
+            "src/services/EventManager.ts",
+            "src/services/LicenseManager.ts"
+          ],
+          "deps": [],
+          "adrKeywords": ["ScannedHighlight", "HighlightRecord", "HighlightView"]
+        }
+      ]
+    },
+    {
+      "id": "ops",
+      "name": "构建、测试与文档",
+      "nameEn": "Build, Tests & Docs",
+      "modules": [
+        {
+          "id": "ops-build-tests",
+          "name": "构建打包、回归测试与架构文档",
+          "nameEn": "Build Pipeline, Regression Suite & Docs",
+          "desc": "esbuild 生产打包、20 项节点回归/边界测试脚本、发版清单、架构规范与设计文档",
+          "descEn": "esbuild bundle pipeline, 20 Node regression/boundary tests, release manifest & architecture docs",
+          "paths": [
+            "package.json",
+            "manifest.json",
+            "esbuild.config.mjs",
+            "tsconfig.json",
+            "version-bump.mjs",
+            "versions.json",
+            "scripts/",
+            "doc/",
+            "AGENTS.md",
+            "hidesk-arch.json"
+          ],
+          "deps": [
+            "plugin-bootstrap",
+            "service-highlight",
+            "flashcard-engine",
+            "feature-knowledge-card"
+          ],
+          "adrKeywords": ["ScannedHighlight", "ViewState", "FSRS-6", "Knowledge Card"]
+        }
+      ]
+    }
+  ],
+  "chains": [
+    {
+      "id": "chain-highlight-annotation",
+      "name": "高亮扫描、批注与落盘链路",
+      "nameEn": "Highlight Scan, Annotation & Persistence Chain",
+      "desc": "主视图导航触发高亮提取与匹配，评论保存经写队列分配永久 UUID 并由仓储落盘为 .hinote v2.0 与 .bak 备份",
+      "descEn": "Main view navigation extracts and matches highlights; comments persist permanent UUIDs via repository to .hinote v2.0",
+      "steps": [
+        "view-hinote",
+        "view-highlight-panel",
+        "service-highlight",
+        "data-repository",
+        "data-storage"
+      ]
+    },
+    {
+      "id": "chain-inline-ai-comment",
+      "name": "划词批注与多协议 AI 思考链路",
+      "nameEn": "Selection & Multi-Protocol AI Comment Chain",
+      "desc": "划词工具栏或高亮卡片触发内联 AI 评论，解析上下文并从 Obsidian Keychain 读取密钥调用大模型，回复按源路径落盘",
+      "descEn": "Selection toolbar or card triggers inline AI, resolves context with Keychain credentials & persists reply to source file",
+      "steps": [
+        "editor-toolbar",
+        "ui-highlight-cards",
+        "service-comment-ai",
+        "service-highlight",
+        "data-repository"
+      ]
+    },
+    {
+      "id": "chain-hicard-fsrs",
+      "name": "高亮制卡与 HiCard FSRS-6 复习链路",
+      "nameEn": "Highlight-to-HiCard FSRS-6 Study Chain",
+      "desc": "高亮面板确保源记录落盘获取稳定 sourceId 后创建闪卡，HiCard 工作区经 FSRSManager 执行 FSRS-6 事务调度与持久化",
+      "descEn": "Highlight panel ensures persisted sourceId for cards; HiCard workspace runs transactional FSRS-6 reviews via FSRSManager",
+      "steps": [
+        "view-highlight-panel",
+        "view-hicard",
+        "flashcard-engine",
+        "data-storage"
+      ]
+    },
+    {
+      "id": "chain-knowledge-card-export",
+      "name": "Knowledge Card Studio PNG 导出链路",
+      "nameEn": "Knowledge Card Studio PNG Export Chain",
+      "desc": "主视图与高亮面板打开 Knowledge Card Studio，支持多套布局实时编辑与行内 Markdown 解析，最终渲染输出高清 PNG 卡片",
+      "descEn": "Main view and highlight panel open Knowledge Card Studio for live layout editing, inline Markdown & high-DPI PNG export",
+      "steps": [
+        "view-hinote",
+        "view-highlight-panel",
+        "feature-knowledge-card",
+        "core-runtime"
+      ]
+    }
+  ]
+}
